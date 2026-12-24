@@ -1,24 +1,25 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Hostel, Offer } from '@/types';
+import { Hostel, Offer, RoomType } from '@/types';
 import { useAuth } from '@/lib/auth-context';
 import { formatUGX, getPhoneDialerLink, getWhatsAppDeepLink } from '@/lib/utils';
 import FaIcon from './FaIcon';
+import { saveLocalStudentBooking } from './StudentBookingsCart';
 
 interface ContactModalProps {
   hostel: Hostel;
   offers: Offer[];
+  selectedRoom?: RoomType;
   isOpen: boolean;
   onClose: () => void;
   onRequireAuth: () => void;
 }
 
 const DEFAULT_BROKER_AVATARS = [
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80',
-  'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=256&q=80',
-  'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=256&q=80',
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=256&q=80',
+  '/5802984696961503515.jpg',
+  '/5802984696961503515.jpg',
+  '/5802984696961503515.jpg',
 ];
 
 /** Circular avatar for hostel brokers and custodians with graceful initials fallback. */
@@ -103,24 +104,12 @@ function BrokerProfileHeader({
 }) {
   return (
     <div className="bg-white pb-3 border-b border-blue-100">
-      {/* Inset Rounded Cover Banner */}
+          {/* Inset Rounded Cover Banner */}
       <div className="px-3 pt-3">
-        <div className="relative h-24 rounded-2xl bg-[#0f3a98] overflow-hidden flex items-start justify-end p-2.5">
+        <div className="relative h-20 rounded-2xl bg-[#0f3a98] overflow-hidden">
           {/* Subtle decorative flat rings */}
           <span className="pointer-events-none -bottom-10 -left-8 absolute w-32 h-32 rounded-full bg-white/[0.07]" />
           <span className="pointer-events-none -top-10 -right-8 absolute w-28 h-28 rounded-full bg-white/[0.08]" />
-
-          {/* Top-right role pill */}
-          <div className="relative z-10">
-            {isCustodian ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white text-[#0f3a98] whitespace-nowrap shadow-xs">
-                <FaIcon icon="fa-solid fa-circle-check" className="text-[10px] text-[#0f3a98]" />
-                <span>Official Custodian</span>
-              </span>
-            ) : (
-              <ResidentTypeBadge residentType={residentType ?? 'communal'} />
-            )}
-          </div>
         </div>
       </div>
 
@@ -173,8 +162,8 @@ function PriceBarButton({
   return (
     <div className="w-full min-h-[74px] px-4 py-3.5 rounded-2xl bg-[#0f3a98] text-white border border-[#0a2666] shadow-sm flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-          <FaIcon icon={icon} className="text-sm text-[#ffbe00]" />
+        <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-xs">
+          <FaIcon icon={icon} className="text-sm text-[#0f3a98]" />
         </div>
         <div className="min-w-0 text-left">
           <div className="text-xs sm:text-[13px] text-white font-semibold uppercase tracking-wide truncate">
@@ -256,18 +245,32 @@ interface BrokerBookingConfirmation {
 /** Payment and meetup scheduling workflow for broker inspection. */
 function BrokerInspectionCheckout({
   hostelId,
+  hostelName,
   brokerId,
   brokerName,
   area,
   campus,
   feeUgx,
+  studentId,
+  studentName,
+  studentPhone,
+  studentEmail,
+  startDirectlyInSchedule = false,
+  onBackToBroker,
 }: {
   hostelId: string;
+  hostelName: string;
   brokerId: string;
   brokerName: string;
   area: string;
   campus: string;
   feeUgx: number;
+  studentId?: string;
+  studentName?: string;
+  studentPhone?: string;
+  studentEmail?: string;
+  startDirectlyInSchedule?: boolean;
+  onBackToBroker?: () => void;
 }) {
   const storageKey = `hc_broker_booking_${hostelId}_${brokerId}`;
   const todayIso = new Date().toISOString().split('T')[0];
@@ -278,9 +281,13 @@ function BrokerInspectionCheckout({
   const [meetingDate, setMeetingDate] = useState(todayIso);
   const [meetingTime, setMeetingTime] = useState('10:00');
   const [meetingLocation, setMeetingLocation] = useState(`${campus} Main Gate`);
-  const [step, setStep] = useState<'form' | 'prompting' | 'confirmed'>('form');
+  const [step, setStep] = useState<'confirm_broker' | 'schedule' | 'payment' | 'prompting' | 'confirmed'>(
+    startDirectlyInSchedule ? 'schedule' : 'confirm_broker'
+  );
+  const [acceptedRefundPolicy, setAcceptedRefundPolicy] = useState(false);
   const [error, setError] = useState('');
   const [booking, setBooking] = useState<BrokerBookingConfirmation | null>(null);
+  const formContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try {
@@ -288,11 +295,13 @@ function BrokerInspectionCheckout({
       if (saved) {
         setBooking(JSON.parse(saved));
         setStep('confirmed');
+      } else {
+        setStep(startDirectlyInSchedule ? 'schedule' : 'confirm_broker');
       }
     } catch {
       // ignore storage errors
     }
-  }, [storageKey]);
+  }, [storageKey, startDirectlyInSchedule]);
 
   const feeLabel = feeUgx > 0 ? formatUGX(feeUgx) : 'Free';
   const usesMomo = timing === 'now_momo' || afterMethod === 'mobile_money';
@@ -301,12 +310,37 @@ function BrokerInspectionCheckout({
     `${area} Stage`,
   ];
 
+  const handleGoToSchedule = () => {
+    setError('');
+    setStep('schedule');
+    setTimeout(() => {
+      formContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  };
+
+  const handleGoToPayment = () => {
+    setError('');
+    if (!meetingDate || !meetingTime || !meetingLocation.trim()) {
+      setError('Please select the inspection date, time, and meetup location.');
+      return;
+    }
+    setStep('payment');
+    setTimeout(() => {
+      formContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  };
+
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
+    if (step === 'schedule') {
+      handleGoToPayment();
+      return;
+    }
     setError('');
 
     if (!meetingDate || !meetingTime || !meetingLocation.trim()) {
       setError('Please specify the inspection date, time, and meetup location.');
+      setStep('schedule');
       return;
     }
 
@@ -315,11 +349,19 @@ function BrokerInspectionCheckout({
       return;
     }
 
-    const finalize = () => {
-      const confirmation: BrokerBookingConfirmation = {
-        ref: timing === 'now_momo'
+    if (!acceptedRefundPolicy) {
+      setError('Please read and accept the Refund Policy before confirming payment.');
+      return;
+    }
+
+    const finalize = async () => {
+      const refCode =
+        timing === 'now_momo'
           ? `MOMO-INSP-${Math.floor(100000 + Math.random() * 900000)}`
-          : `INSP-PASS-${Math.floor(100000 + Math.random() * 900000)}`,
+          : `INSP-PASS-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      const confirmation: BrokerBookingConfirmation = {
+        ref: refCode,
         timing,
         afterMethod: timing === 'after_inspection' ? afterMethod : undefined,
         provider: usesMomo ? provider : undefined,
@@ -328,6 +370,61 @@ function BrokerInspectionCheckout({
         meetingTime,
         meetingLocation: meetingLocation.trim(),
       };
+
+      // Persist inspection request in PostgreSQL & trigger email notification to the broker
+      let savedServerId = `local_${Date.now()}`;
+      try {
+        const res = await fetch('/api/v1/inspections', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ref: refCode,
+            hostelId,
+            hostelName,
+            campus,
+            area,
+            brokerId,
+            brokerName,
+            feeUgx,
+            paymentTiming: timing,
+            paymentMethod: timing === 'after_inspection' && afterMethod === 'cash' ? 'cash' : provider,
+            payerPhone: usesMomo ? `+256${phone.trim().replace(/^\+?256|^0/, '')}` : studentPhone || undefined,
+            meetingDate,
+            meetingTime,
+            meetingLocation: meetingLocation.trim(),
+            studentId,
+            studentName: studentName || 'Student Guest',
+            studentPhone: studentPhone || (usesMomo ? `+256${phone.trim().replace(/^\+?256|^0/, '')}` : undefined),
+            studentEmail,
+          }),
+        });
+        const data = await res.json();
+        if (data?.booking?.id) {
+          savedServerId = data.booking.id;
+        }
+      } catch (e) {
+        console.error('Failed to persist inspection booking:', e);
+      }
+
+      saveLocalStudentBooking({
+        id: savedServerId,
+        ref: refCode,
+        studentId: studentId || null,
+        hostelId,
+        hostelName,
+        campus,
+        area,
+        brokerName,
+        feeUgx,
+        paymentTiming: timing,
+        paymentStatus: timing === 'now_momo' ? 'paid' : 'pending_on_tour',
+        status: 'pending',
+        meetingDate,
+        meetingTime,
+        meetingLocation: meetingLocation.trim(),
+        createdAt: new Date().toISOString(),
+      });
+
       setBooking(confirmation);
       try {
         localStorage.setItem(storageKey, JSON.stringify(confirmation));
@@ -347,7 +444,7 @@ function BrokerInspectionCheckout({
 
   const resetChoice = () => {
     setBooking(null);
-    setStep('form');
+    setStep('schedule');
     setError('');
     try {
       localStorage.removeItem(storageKey);
@@ -404,6 +501,11 @@ function BrokerInspectionCheckout({
           </div>
         )}
 
+        <div className="px-3 py-2 rounded-xl bg-[#0f3a98] border border-[#0f3a98] text-[11px] text-white font-semibold flex items-center gap-2">
+          <FaIcon icon="fa-solid fa-clock" className="text-white shrink-0" />
+          <span>Waiting for Broker&apos;s Approval • Track this in My Bookings above</span>
+        </div>
+
         <div className="bg-[#e8effc] px-3 py-2 rounded-lg text-[11px] text-[#0f3a98] font-medium flex items-center justify-between gap-2 flex-wrap">
           <span>Payment Option: <strong>{methodLabel}</strong></span>
           {booking.phone && <span className="font-mono">+256 {booking.phone}</span>}
@@ -420,11 +522,48 @@ function BrokerInspectionCheckout({
     );
   }
 
-  return (
-    <div className="p-4 rounded-xl bg-white border border-blue-200 space-y-3 shadow-xs">
-      <div className="text-xs font-semibold text-[#0f3a98] text-center">
-        Schedule Inspection & Payment ({feeLabel})
+  // PART 1: Clean Broker Confirmation Button before showing any booking form
+  if (step === 'confirm_broker') {
+    const shortBrokerName = brokerName.replace(/\s*\(.*?\)\s*/g, '').trim();
+    return (
+      <div className="pt-1 space-y-2">
+        <button
+          type="button"
+          onClick={handleGoToSchedule}
+          className="w-full px-4 py-3 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99]"
+        >
+          <FaIcon icon="fa-solid fa-circle-check" className="text-sm text-[#ffbe00]" />
+          <span>Confirm Broker ({shortBrokerName})</span>
+          <FaIcon icon="fa-solid fa-arrow-right" className="text-xs text-white" />
+        </button>
+        <p className="text-[11px] text-slate-500 text-center">
+          Next: pick meetup time &amp; inspection payment option (2 quick steps)
+        </p>
       </div>
+    );
+  }
+
+  return (
+    <div ref={formContainerRef} className="p-4 rounded-xl bg-white border-2 border-[#0f3a98]/25 space-y-3 shadow-xs animate-in fade-in duration-200">
+      {/* Step Progress Header */}
+      {step !== 'prompting' && (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#0f3a98]">
+            <span>
+              {step === 'schedule'
+                ? 'Step 1 of 2 • Date, Time & Meetup'
+                : `Step 2 of 2 • Inspection Fee (${feeLabel})`}
+            </span>
+            <span className="text-slate-400 font-medium">
+              {step === 'schedule' ? '50%' : '100%'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="h-1.5 rounded-full bg-[#0f3a98]" />
+            <div className={`h-1.5 rounded-full transition-all duration-300 ${step === 'payment' ? 'bg-[#0f3a98]' : 'bg-slate-200'}`} />
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="text-xs text-[#0f3a98] bg-[#ffbe00]/20 px-2.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
@@ -441,15 +580,10 @@ function BrokerInspectionCheckout({
             Please enter your PIN on +256 {phone} to approve {feeLabel} for {meetingDate} at {meetingTime}.
           </div>
         </div>
-      ) : (
+      ) : step === 'schedule' ? (
+        /* PART 2: Date, Time & Meetup Location Only */
         <form onSubmit={handleConfirm} className="space-y-3">
-          {/* Specific Date, Time & Meetup Location */}
           <div className="p-3 rounded-xl bg-[#e8effc]/55 border border-blue-100 space-y-2.5">
-            <div className="text-[11px] font-semibold text-[#0f3a98] text-center flex items-center justify-center gap-1.5">
-              <FaIcon icon="fa-solid fa-calendar-days" className="text-[#ffbe00]" />
-              <span>Set Date, Time & Meetup Location</span>
-            </div>
-
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] font-medium text-[#0f3a98] mb-1">
@@ -461,7 +595,7 @@ function BrokerInspectionCheckout({
                   min={todayIso}
                   value={meetingDate}
                   onChange={(e) => setMeetingDate(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:border-[#0f3a98]"
+                  className="w-full px-2.5 py-2 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:border-[#0f3a98]"
                 />
               </div>
 
@@ -474,14 +608,14 @@ function BrokerInspectionCheckout({
                   required
                   value={meetingTime}
                   onChange={(e) => setMeetingTime(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:border-[#0f3a98]"
+                  className="w-full px-2.5 py-2 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:border-[#0f3a98]"
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-[10px] font-medium text-[#0f3a98] mb-1">
-                Meetup Location with Broker
+                Meetup Location with Broker (type any spot or tap below)
               </label>
               <div className="flex items-center rounded-lg border border-blue-200 focus-within:border-[#0f3a98] bg-white overflow-hidden">
                 <span className="pl-2.5 pr-1.5 text-xs text-[#ffbe00] shrink-0">
@@ -493,7 +627,7 @@ function BrokerInspectionCheckout({
                   placeholder={`e.g. ${campus} Main Gate or ${area} Stage`}
                   value={meetingLocation}
                   onChange={(e) => setMeetingLocation(e.target.value)}
-                  className="w-full pr-3 py-1.5 focus:outline-hidden text-xs text-slate-800 bg-transparent"
+                  className="w-full pr-3 py-2 focus:outline-hidden text-xs text-slate-800 bg-transparent"
                 />
               </div>
 
@@ -504,7 +638,7 @@ function BrokerInspectionCheckout({
                     key={spot}
                     type="button"
                     onClick={() => setMeetingLocation(spot)}
-                    className={`text-[10px] px-2 py-0.5 rounded-full border transition ${
+                    className={`text-[10px] px-2.5 py-1 rounded-full border transition ${
                       meetingLocation === spot
                         ? 'bg-[#0f3a98] text-white border-[#0f3a98]'
                         : 'bg-white text-[#0f3a98] border-blue-200 hover:border-[#0f3a98]'
@@ -515,6 +649,50 @@ function BrokerInspectionCheckout({
                 ))}
               </div>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                if (onBackToBroker) {
+                  onBackToBroker();
+                } else {
+                  setStep('confirm_broker');
+                }
+              }}
+              className="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 transition"
+            >
+              <FaIcon icon="fa-solid fa-arrow-left" className="text-[10px]" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleGoToPayment}
+              className="flex-1 px-4 py-2.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition"
+            >
+              <span>Continue</span>
+              <FaIcon icon="fa-solid fa-arrow-right" className="text-[10px] text-[#ffbe00]" />
+            </button>
+          </div>
+        </form>
+      ) : (
+        /* PART 3: Inspection Fee Payment Option Only */
+        <form onSubmit={handleConfirm} className="space-y-3">
+          {/* Compact Meetup Summary Chip */}
+          <div className="px-3 py-2 rounded-xl bg-[#e8effc]/60 border border-blue-100 flex items-center justify-between gap-2 text-[11px] text-[#0f3a98]">
+            <span className="truncate font-medium">
+              <FaIcon icon="fa-solid fa-calendar-check" className="text-[#ffbe00] mr-1.5" />
+              {meetingDate} at {meetingTime} • {meetingLocation}
+            </span>
+            <button
+              type="button"
+              onClick={() => { setError(''); setStep('schedule'); }}
+              className="text-[10px] font-semibold underline shrink-0"
+            >
+              Edit
+            </button>
           </div>
 
           {/* Timing Option: Pay First via Mobile Money OR Pay After Inspection */}
@@ -615,22 +793,56 @@ function BrokerInspectionCheckout({
             </>
           )}
 
-          <button
-            type="submit"
-            className="w-full px-4 py-2.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition"
-          >
-            <FaIcon
-              icon={timing === 'now_momo' ? 'fa-solid fa-shield-halved' : 'fa-solid fa-calendar-check'}
-              className="text-xs text-[#ffbe00]"
-            />
-            <span>
-              {timing === 'now_momo'
-                ? `Pay Inspection Fee (${feeLabel}) & Book`
-                : afterMethod === 'mobile_money'
-                  ? `Book Meetup (Pay ${provider === 'airtel' ? 'Airtel Money' : 'MTN MoMo'} After)`
-                  : 'Book Meetup (Pay Cash After)'}
-            </span>
-          </button>
+          {/* Refund Policy & Required Acceptance Checkbox */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px] text-slate-600 leading-relaxed">
+            <div className="font-semibold text-[#0f3a98] flex items-center gap-1.5">
+              <FaIcon icon="fa-solid fa-shield-halved" className="text-[#ffbe00]" />
+              <span>Refund Policy</span>
+            </div>
+            <p>
+              <strong>100% refund</strong> if the broker does not show up or the room is already full. Semester rent is always paid directly at the hostel desk. Support: 0793919128.
+            </p>
+            <label className="flex items-start gap-2 pt-1 cursor-pointer text-slate-800 font-medium">
+              <input
+                type="checkbox"
+                checked={acceptedRefundPolicy}
+                onChange={(e) => {
+                  setAcceptedRefundPolicy(e.target.checked);
+                  if (e.target.checked) setError('');
+                }}
+                className="mt-0.5 rounded border-slate-300 text-[#0f3a98] focus:ring-[#0f3a98]"
+              />
+              <span>I accept the Refund Policy</span>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { setError(''); setStep('schedule'); }}
+              className="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 transition"
+            >
+              <FaIcon icon="fa-solid fa-arrow-left" className="text-[10px]" />
+              <span>Back</span>
+            </button>
+            <button
+              type="submit"
+              disabled={!acceptedRefundPolicy}
+              className="flex-1 px-4 py-2.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition"
+            >
+              <FaIcon
+                icon={timing === 'now_momo' ? 'fa-solid fa-shield-halved' : 'fa-solid fa-calendar-check'}
+                className="text-xs text-[#ffbe00]"
+              />
+              <span>
+                {timing === 'now_momo'
+                  ? `Pay (${feeLabel}) & Book`
+                  : afterMethod === 'mobile_money'
+                    ? `Book (${provider === 'airtel' ? 'Airtel' : 'MTN'} After)`
+                    : 'Book (Pay Cash After)'}
+              </span>
+            </button>
+          </div>
         </form>
       )}
     </div>
@@ -640,6 +852,7 @@ function BrokerInspectionCheckout({
 export default function ContactModal({
   hostel,
   offers,
+  selectedRoom,
   isOpen,
   onClose,
   onRequireAuth
@@ -647,6 +860,13 @@ export default function ContactModal({
   const { currentUser, isAuthenticated } = useAuth();
   const [acknowledgedOffers, setAcknowledgedOffers] = useState<Record<string, boolean>>({});
   const [brokerNoticePending, setBrokerNoticePending] = useState<Offer | null>(null);
+  const [acceptedBroker, setAcceptedBroker] = useState<{
+    brokerId: string;
+    brokerName: string;
+    feeUgx: number;
+  } | null>(null);
+  const [custodianStep, setCustodianStep] = useState<'overview' | 'method' | 'phone' | 'terms'>('overview');
+  const [acceptedRefundTerms, setAcceptedRefundTerms] = useState(false);
 
   // Connection Fee State (UGX 5,000)
   const CONNECTION_FEE_UGX = 5000;
@@ -666,12 +886,12 @@ export default function ContactModal({
 
   const verifiedBrokers = [
     {
-      name: 'Brian Mukasa',
-      title: 'Senior Campus Scout',
+      name: 'Wakhungu Ben',
+      title: 'Senior Campus Broker',
       residentType: 'student' as const,
-      avatarUrl: DEFAULT_BROKER_AVATARS[0],
-      phone: '+256701234567',
-      whatsapp: '256701234567',
+      avatarUrl: '/5802984696961503515.jpg',
+      phone: '+256793919128',
+      whatsapp: '256793919128',
       rating: 4.9,
       reviews: 142,
       distance: '320m away',
@@ -682,10 +902,10 @@ export default function ContactModal({
       area: hostel?.area || 'Kikoni'
     },
     {
-      name: 'Brenda Ainembabye',
-      title: 'Lead Student Guide',
+      name: 'Kigozi Brian',
+      title: 'Lead Campus Broker',
       residentType: 'student' as const,
-      avatarUrl: DEFAULT_BROKER_AVATARS[1],
+      avatarUrl: '/5802984696961503515.jpg',
       phone: '+256772345678',
       whatsapp: '256772345678',
       rating: 4.8,
@@ -698,10 +918,10 @@ export default function ContactModal({
       area: hostel?.area || 'Kikoni'
     },
     {
-      name: 'Ronald Ssempa',
-      title: 'Vetted Area Coordinator',
+      name: 'Ssempa Ronald',
+      title: 'Verified Area Broker',
       residentType: 'communal' as const,
-      avatarUrl: DEFAULT_BROKER_AVATARS[2],
+      avatarUrl: '/5802984696961503515.jpg',
       phone: '+256705678901',
       whatsapp: '256705678901',
       rating: 4.9,
@@ -715,7 +935,7 @@ export default function ContactModal({
     }
   ];
 
-  // Load unlocked hostels from localStorage
+  // Load unlocked hostels from localStorage + PostgreSQL (/api/v1/unlocks) for cross-device persistence
   useEffect(() => {
     try {
       const saved = localStorage.getItem('hostel_connect_unlocked');
@@ -725,16 +945,30 @@ export default function ContactModal({
     } catch (e) {
       // fallback
     }
-  }, []);
+
+    if (currentUser?.id) {
+      fetch(`/api/v1/unlocks?userId=${encodeURIComponent(currentUser.id)}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+          if (data?.success && Array.isArray(data.unlocks)) {
+            const serverIds = data.unlocks.map((u: any) => u.hostelId);
+            setUnlockedHostels(prev => Array.from(new Set([...prev, ...serverIds])));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [currentUser?.id, isOpen]);
 
   const isUnlocked = hostel ? unlockedHostels.includes(hostel.id) : false;
   const hostelOffers = hostel ? offers.filter(o => o.hostelId === hostel.id) : [];
   // Strictly ONLY hostels added/claimed by custodians get the Official Custodian Listing screen
   const hasCustodian = hostel ? hostel.status === 'claimed' : false;
 
-  // Fixed semester price matching the listing card (no ambiguous ranges)
+  // Use the exact selected room's rent when a room is chosen (falls back to lowest room rent)
   const minRentUgx = hostel?.rooms?.length ? Math.min(...hostel.rooms.map(r => r.rentUgx)) : 0;
-  const roomPriceLabel = minRentUgx > 0 ? formatUGX(minRentUgx) : 'Contact for rate';
+  const activeRentUgx = selectedRoom?.rentUgx || minRentUgx;
+  const roomPriceLabel = activeRentUgx > 0 ? formatUGX(activeRentUgx) : 'Contact for rate';
+  const roomRentSubtitle = selectedRoom ? `${selectedRoom.name} • paid at hostel desk` : 'Paid directly at hostel desk';
 
   // If uploaded by custodian, strictly NO brokers are shown since the student approaches the hostel themselves directly!
   const effectiveOffers: Offer[] = (hostel && hasCustodian)
@@ -806,34 +1040,24 @@ export default function ContactModal({
   useEffect(() => {
     if (!isOpen || !hostel) {
       clearSearchTimers();
+      setAcceptedBroker(null);
+      setCustodianStep('overview');
+      setAcceptedRefundTerms(false);
       return;
     }
+    setAcceptedBroker(null);
+    setCustodianStep('overview');
+    setAcceptedRefundTerms(false);
 
     setPaymentStep('form');
     setErrorMsg('');
     setBrokerNoticePending(null);
 
-    let alreadyUnlocked = unlockedHostels.includes(hostel.id);
-    if (!alreadyUnlocked) {
-      try {
-        const saved = localStorage.getItem('hostel_connect_unlocked');
-        if (saved) {
-          const parsed: string[] = JSON.parse(saved);
-          alreadyUnlocked = Array.isArray(parsed) && parsed.includes(hostel.id);
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-
-    if (alreadyUnlocked) {
-      clearSearchTimers();
-      setBrokerSearchState('matched');
-      setSearchStep(3);
-      return;
-    }
-
-    runBrokerSearchSequence();
+    // Show the actual broker/custodian who listed this hostel immediately (no fake 10s delay)
+    clearSearchTimers();
+    setSearchProgress(100);
+    setSearchStep(3);
+    setBrokerSearchState('matched');
 
     return () => {
       clearSearchTimers();
@@ -872,8 +1096,25 @@ export default function ContactModal({
         localStorage.setItem('hostel_connect_unlocked', JSON.stringify(nextUnlocked));
       } catch (err) {}
 
+      // Persist unlock in PostgreSQL so it stays unlocked across all devices for this account
+      if (currentUser?.id) {
+        fetch('/api/v1/unlocks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: currentUser.id,
+            hostelId: hostel.id,
+            paymentRef: generatedRef,
+            amountUgx: CONNECTION_FEE_UGX,
+            momoProvider,
+            momoPhone: `+256${momoPhone.trim().replace(/^\+?256|^0/, '')}`,
+          }),
+        }).catch(() => {});
+      }
+
       setIsPayingFee(false);
       setPaymentStep('paid');
+      setCustodianStep('overview');
     }, 2800);
   };
 
@@ -945,20 +1186,246 @@ export default function ContactModal({
           </button>
 
           <div className="min-w-0 flex flex-col items-center px-8">
-            <span className="text-xs text-slate-600 font-medium truncate">{hostel.campus}</span>
-            <h3 className="font-semibold text-[#0f3a98] text-base sm:text-lg mt-1 leading-snug text-center">
-              Verified Student Accommodation • {hostel.area}
+            <h3 className="font-semibold text-[#0f3a98] text-base sm:text-lg leading-snug text-center">
+              {acceptedBroker
+                ? 'Set Meetup Time with Broker'
+                : custodianStep !== 'overview' && !isUnlocked
+                  ? 'Unlock Custodian Contact'
+                  : hasCustodian
+                    ? 'Official Hostel Custodian'
+                    : 'Matched Campus Broker'}
             </h3>
-            <p className="text-xs text-slate-500 font-normal mt-0.5 text-center max-w-md">
-              {hasCustodian
-                ? 'Direct connection to official hostel management desk. 100% money-back guarantee.'
-                : 'A verified campus broker will physically guide your inspection of the rooms and introduce you to the caretaker desk.'}
-            </p>
           </div>
         </div>
 
         {/* Modal Content */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          {acceptedBroker ? (
+            /* DEDICATED ZERO-SCROLL BOOKING WIZARD (Hides hostel & broker profile clutter) */
+            <div className="animate-in fade-in duration-200 font-sans">
+              <BrokerInspectionCheckout
+                hostelId={hostel.id}
+                hostelName={hostel.name}
+                brokerId={acceptedBroker.brokerId}
+                brokerName={acceptedBroker.brokerName}
+                area={hostel.area}
+                campus={hostel.campus}
+                feeUgx={acceptedBroker.feeUgx}
+                studentId={currentUser?.id}
+                studentName={currentUser?.name}
+                studentPhone={currentUser?.phone}
+                studentEmail={currentUser?.email}
+                startDirectlyInSchedule
+                onBackToBroker={() => setAcceptedBroker(null)}
+              />
+            </div>
+          ) : custodianStep !== 'overview' && !isUnlocked ? (
+            /* DEDICATED 3-STEP CUSTODIAN UNLOCK WIZARD (Method -> Phone -> Refund Terms & Pay) */
+            <div className="space-y-4 animate-in fade-in duration-200 font-sans">
+              {/* Step Progress Bar */}
+              {paymentStep !== 'prompting' && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#0f3a98]">
+                    <span>
+                      {custodianStep === 'method'
+                        ? 'Step 1 of 3 • Payment Method'
+                        : custodianStep === 'phone'
+                          ? 'Step 2 of 3 • Mobile Money Number'
+                          : 'Step 3 of 3 • Refund Terms & Pay'}
+                    </span>
+                    <span className="text-slate-400 font-medium">
+                      {custodianStep === 'method' ? '33%' : custodianStep === 'phone' ? '67%' : '100%'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <div className="h-1.5 rounded-full bg-[#0f3a98]" />
+                    <div className={`h-1.5 rounded-full transition-all ${custodianStep === 'phone' || custodianStep === 'terms' ? 'bg-[#0f3a98]' : 'bg-slate-200'}`} />
+                    <div className={`h-1.5 rounded-full transition-all ${custodianStep === 'terms' ? 'bg-[#0f3a98]' : 'bg-slate-200'}`} />
+                  </div>
+                </div>
+              )}
+
+              {errorMsg && (
+                <div className="text-xs text-[#0f3a98] bg-[#ffbe00]/20 px-3 py-2 rounded-xl font-medium flex items-center gap-2">
+                  <FaIcon icon="fa-solid fa-circle-exclamation" className="text-[#0f3a98] shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {paymentStep === 'prompting' ? (
+                <div className="p-6 rounded-2xl bg-[#0f3a98] text-white text-center space-y-2.5 animate-pulse">
+                  <FaIcon icon="fa-solid fa-spinner" className="animate-spin text-2xl text-[#ffbe00]" />
+                  <div className="text-sm font-semibold">Sending Mobile Money prompt...</div>
+                  <div className="text-xs text-blue-200">
+                    Enter your PIN on +256 {momoPhone} to approve UGX {CONNECTION_FEE_UGX.toLocaleString()}.
+                  </div>
+                </div>
+              ) : custodianStep === 'method' ? (
+                <div className="space-y-4">
+                  <div className="text-xs text-slate-600 text-center">
+                    Choose the Mobile Money network you want to pay with:
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setMomoProvider('mtn'); setErrorMsg(''); }}
+                      className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2.5 transition ${
+                        momoProvider === 'mtn'
+                          ? 'border-[#ffbe00] bg-[#ffbe00]/15 text-[#0f3a98] shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                      }`}
+                    >
+                      <img src="/MTN%20mobile%20money.png" alt="MTN MoMo" className="h-9 w-auto object-contain rounded-md" />
+                      <span className="text-xs font-semibold">MTN MoMo</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => { setMomoProvider('airtel'); setErrorMsg(''); }}
+                      className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2.5 transition ${
+                        momoProvider === 'airtel'
+                          ? 'border-[#0f3a98] bg-[#e8effc] text-[#0f3a98] shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                      }`}
+                    >
+                      <img src="/Airtel%20mobile%20money.jpg" alt="Airtel Money" className="w-9 h-9 object-cover rounded-md" />
+                      <span className="text-xs font-semibold">Airtel Money</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => { setErrorMsg(''); setCustodianStep('overview'); }}
+                      className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 transition"
+                    >
+                      <FaIcon icon="fa-solid fa-arrow-left" className="text-[10px]" />
+                      <span>Back</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setErrorMsg(''); setCustodianStep('phone'); }}
+                      className="flex-1 py-2.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition"
+                    >
+                      <span>Continue</span>
+                      <FaIcon icon="fa-solid fa-arrow-right" className="text-[10px] text-[#ffbe00]" />
+                    </button>
+                  </div>
+                </div>
+              ) : custodianStep === 'phone' ? (
+                <div className="space-y-4">
+                  <div className="p-3 rounded-xl bg-[#e8effc]/60 border border-blue-100 flex items-center justify-between text-xs">
+                    <span className="text-slate-600 font-medium">Selected Network</span>
+                    <span className="font-semibold text-[#0f3a98]">
+                      {momoProvider === 'airtel' ? 'Airtel Money' : 'MTN MoMo'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                      Enter {momoProvider === 'airtel' ? 'Airtel Money' : 'MTN MoMo'} Number
+                    </label>
+                    <div className="flex items-center rounded-xl border border-slate-300 focus-within:border-[#0f3a98] focus-within:ring-2 focus-within:ring-[#0f3a98]/20 bg-white overflow-hidden">
+                      <span className="pl-3.5 pr-2.5 py-2.5 text-sm text-slate-500 font-medium select-none shrink-0 border-r border-slate-200 bg-slate-50">
+                        +256
+                      </span>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="770 000 000"
+                        value={momoPhone}
+                        onChange={(e) => setMomoPhone(e.target.value)}
+                        className="w-full px-3.5 py-2.5 focus:outline-hidden text-sm text-slate-800 bg-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => { setErrorMsg(''); setCustodianStep('method'); }}
+                      className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 transition"
+                    >
+                      <FaIcon icon="fa-solid fa-arrow-left" className="text-[10px]" />
+                      <span>Back</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!momoPhone.trim() || momoPhone.replace(/\D/g, '').length < 9) {
+                          setErrorMsg('Please enter a valid 9-digit Ugandan Mobile Money number.');
+                          return;
+                        }
+                        setErrorMsg('');
+                        setCustodianStep('terms');
+                      }}
+                      className="flex-1 py-2.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition"
+                    >
+                      <span>Continue</span>
+                      <FaIcon icon="fa-solid fa-arrow-right" className="text-[10px] text-[#ffbe00]" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Step 3 of 3: Refund Terms & Conditions + Final Pay */
+                <form onSubmit={handlePayConnectionFee} className="space-y-4">
+                  <div className="p-3.5 rounded-xl bg-[#e8effc]/60 border border-blue-100 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600">Unlock Fee</span>
+                      <span className="font-bold text-[#0f3a98]">UGX {CONNECTION_FEE_UGX.toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600">Mobile Money</span>
+                      <span className="font-semibold text-slate-800">
+                        {momoProvider === 'airtel' ? 'Airtel Money' : 'MTN MoMo'} • +256 {momoPhone}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-[11px] text-slate-600 leading-relaxed">
+                    <div className="text-xs font-semibold text-[#0f3a98] flex items-center gap-1.5">
+                      <FaIcon icon="fa-solid fa-shield-halved" className="text-[#ffbe00]" />
+                      <span>Refund Terms &amp; Conditions</span>
+                    </div>
+                    <ul className="list-disc pl-4 space-y-1">
+                      <li><strong>100% Refund Guarantee</strong> if the room is already fully booked when you reach the hostel.</li>
+                      <li>Unlocks direct custodian phone, WhatsApp &amp; exact walk-in address with no broker.</li>
+                      <li>Semester rent is always paid directly at the hostel desk.</li>
+                    </ul>
+                    <label className="flex items-start gap-2 pt-1.5 cursor-pointer text-xs text-slate-800 font-medium">
+                      <input
+                        type="checkbox"
+                        checked={acceptedRefundTerms}
+                        onChange={(e) => setAcceptedRefundTerms(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-[#0f3a98] focus:ring-[#0f3a98]"
+                      />
+                      <span>I accept the Refund Terms &amp; Conditions</span>
+                    </label>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setErrorMsg(''); setCustodianStep('phone'); }}
+                      className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 transition"
+                    >
+                      <FaIcon icon="fa-solid fa-arrow-left" className="text-[10px]" />
+                      <span>Back</span>
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isPayingFee || !acceptedRefundTerms}
+                      className="flex-1 py-2.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition"
+                    >
+                      <FaIcon icon="fa-solid fa-lock-open" className="text-xs text-[#ffbe00]" />
+                      <span>Pay UGX {CONNECTION_FEE_UGX.toLocaleString()} &amp; Unlock</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          ) : (
+          <>
           {brokerNoticePending && (
             <div className="p-4 rounded-xl bg-[#ffbe00]/10 border-2 border-[#ffbe00] text-slate-800 space-y-3">
               <div className="flex items-start gap-2.5">
@@ -1219,7 +1686,6 @@ export default function ContactModal({
                       icon="fa-solid fa-person-walking"
                     >
                       <span>{formatUGX(activeScout.accessFeeUgx)}</span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#ffbe00] text-[#0f3a98] text-[10px] font-semibold">Inspection</span>
                     </PriceBarButton>
                   </div>
 
@@ -1253,15 +1719,22 @@ export default function ContactModal({
                     </p>
                   </div>
 
-                  {/* Broker Inspection Payment / Scheduling Choice */}
-                  <BrokerInspectionCheckout
-                    hostelId={hostel.id}
-                    brokerId={activeScout.verifiedId}
-                    brokerName={activeScout.name}
-                    area={hostel.area}
-                    campus={hostel.campus}
-                    feeUgx={activeScout.accessFeeUgx}
-                  />
+                  {/* Confirm Broker Button -> Opens Clean Dedicated Step-by-Step Form */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAcceptedBroker({
+                        brokerId: activeScout.verifiedId,
+                        brokerName: activeScout.name,
+                        feeUgx: activeScout.accessFeeUgx,
+                      })
+                    }
+                    className="w-full px-4 py-3 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99]"
+                  >
+                    <FaIcon icon="fa-solid fa-circle-check" className="text-sm text-[#ffbe00]" />
+                    <span>Confirm Broker ({activeScout.name.replace(/\s*\(.*?\)\s*/g, '').trim()})</span>
+                    <FaIcon icon="fa-solid fa-arrow-right" className="text-xs text-white" />
+                  </button>
 
                   <button
                     onClick={triggerManualBrokerSearch}
@@ -1287,27 +1760,18 @@ export default function ContactModal({
                       className="rounded-2xl border-2 border-[#0f3a98] bg-white overflow-hidden shadow-sm"
                     >
                       {/* Top Custodian Shield Banner */}
-                      <div className="bg-[#0f3a98] px-4 py-3 text-white flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-[#ffbe00] text-xs shrink-0">
-                            <FaIcon icon="fa-solid fa-lock" />
+                      <div className="bg-[#0f3a98] px-4 py-3 text-white flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#0f3a98] text-xs shrink-0 shadow-xs">
+                          <FaIcon icon="fa-solid fa-lock" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white">
+                            Official Custodian / Owner
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-white flex items-center gap-1.5 flex-wrap">
-                              <span>Official Custodian / Owner</span>
-                              <span className="text-[10px] text-[#ffbe00] bg-white/10 px-1.5 py-0.5 rounded font-medium whitespace-nowrap">
-                                98% response
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-blue-200 truncate">
-                              Direct desk • {hostel.area} (Self-Approach)
-                            </div>
+                          <div className="text-[10px] text-blue-200 truncate">
+                            Direct desk • {hostel.area}
                           </div>
                         </div>
-
-                        <span className="text-[10px] sm:text-[11px] font-semibold bg-[#ffbe00] text-[#0f3a98] px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap">
-                          Protected
-                        </span>
                       </div>
 
                       {/* Price Breakdown + Locked Details */}
@@ -1327,7 +1791,6 @@ export default function ContactModal({
                             icon="fa-solid fa-lock-open"
                           >
                             <span>UGX {CONNECTION_FEE_UGX.toLocaleString()}</span>
-                            <span className="px-2 py-0.5 rounded-md bg-[#ffbe00] text-[#0f3a98] text-[10px] font-semibold">Once</span>
                           </PriceBarButton>
                         </div>
 
@@ -1351,65 +1814,19 @@ export default function ContactModal({
                           </div>
                         </div>
 
-                        {/* Payment Box */}
-                        <div className="p-4 rounded-xl bg-white border border-blue-200 space-y-3 shadow-xs">
-                          <div>
-                            <div className="text-xs font-medium text-slate-900">
-                              Pay <strong className="text-[#0f3a98] font-bold text-sm">UGX {CONNECTION_FEE_UGX.toLocaleString()}</strong> to unlock direct custodian phone, WhatsApp & exact hostel address.
-                            </div>
-                            <div className="text-[11px] text-slate-500 font-normal mt-0.5">
-                              Deducted securely via Mobile Money. 100% refunded if room is fully booked.
-                            </div>
-                          </div>
-
-                          {errorMsg && (
-                            <div className="text-xs text-[#0f3a98] bg-[#ffbe00]/20 px-2.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
-                              <FaIcon icon="fa-solid fa-circle-exclamation" className="text-[#0f3a98]" />
-                              <span>{errorMsg}</span>
-                            </div>
-                          )}
-
-                          {paymentStep === 'prompting' ? (
-                            <div className="p-4 rounded-xl bg-[#0f3a98] text-white text-center space-y-2 animate-pulse">
-                              <FaIcon icon="fa-solid fa-spinner" className="animate-spin text-xl text-[#ffbe00]" />
-                              <div className="text-xs font-medium">Sending Mobile Money prompt to your phone...</div>
-                              <div className="text-[11px] text-blue-200">
-                                Please enter your PIN on +256 {momoPhone} to approve UGX {CONNECTION_FEE_UGX.toLocaleString()}.
-                              </div>
-                            </div>
-                          ) : (
-                            <form onSubmit={handlePayConnectionFee} className="space-y-2.5 pt-1">
-                              {/* Provider Toggle */}
-                              <MomoProviderToggle provider={momoProvider} onChange={setMomoProvider} />
-
-                              {/* Phone Input & Pay Button (2 stacked lines) */}
-                              <div className="flex flex-col gap-2">
-                                <div className="flex items-center rounded-lg border border-blue-200 focus-within:border-[#0f3a98] bg-white overflow-hidden">
-                                  <span className="pl-3 pr-2 py-2 text-xs text-slate-400 font-medium select-none shrink-0 border-r border-blue-100">
-                                    +256
-                                  </span>
-                                  <input
-                                    type="tel"
-                                    required
-                                    placeholder="770 000 000"
-                                    value={momoPhone}
-                                    onChange={(e) => setMomoPhone(e.target.value)}
-                                    className="w-full px-3 py-2 focus:outline-hidden text-xs text-slate-800 bg-transparent"
-                                  />
-                                </div>
-
-                                <button
-                                  type="submit"
-                                  disabled={isPayingFee}
-                                  className="w-full px-4 py-2 rounded-lg bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-medium flex items-center justify-center gap-1.5 shadow-sm transition"
-                                >
-                                  <FaIcon icon="fa-solid fa-lock-open" className="text-xs text-[#ffbe00]" />
-                                  <span>Pay UGX 5,000</span>
-                                </button>
-                              </div>
-                            </form>
-                          )}
-                        </div>
+                        {/* Clean Unlock CTA -> Launches 3-Step Payment Wizard */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setErrorMsg('');
+                            setCustodianStep('method');
+                          }}
+                          className="w-full py-3 px-4 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99]"
+                        >
+                          <FaIcon icon="fa-solid fa-lock-open" className="text-xs text-[#ffbe00]" />
+                          <span>Unlock Custodian Contact (UGX {CONNECTION_FEE_UGX.toLocaleString()})</span>
+                          <FaIcon icon="fa-solid fa-arrow-right" className="text-xs text-white" />
+                        </button>
                       </div>
                     </div>
                   );
@@ -1426,10 +1843,10 @@ export default function ContactModal({
                       name={offer.userName}
                       subtitle={isCustodian ? `Verified Management • ${hostel.area}` : `Verified Area Broker • ${hostel.area}`}
                       avatarUrl={
-                        offer.avatarUrl !== undefined
-                          ? offer.avatarUrl || undefined
+                        offer.avatarUrl && !offer.avatarUrl.includes('unsplash.com')
+                          ? offer.avatarUrl
                           : !isCustodian
-                            ? DEFAULT_BROKER_AVATARS[0]
+                            ? '/5802984696961503515.jpg'
                             : undefined
                       }
                       isCustodian={isCustodian}
@@ -1447,7 +1864,7 @@ export default function ContactModal({
                       <div className="flex flex-col gap-2.5">
                         <PriceBarButton
                           label="Semester Rent"
-                          subtitle="Paid directly at hostel desk"
+                          subtitle={roomRentSubtitle}
                           icon="fa-solid fa-bed"
                         >
                           {roomPriceLabel}
@@ -1526,14 +1943,21 @@ export default function ContactModal({
                           </div>
                         </div>
                       ) : (
-                        <BrokerInspectionCheckout
-                          hostelId={hostel.id}
-                          brokerId={offer.id}
-                          brokerName={offer.userName}
-                          area={hostel.area}
-                          campus={hostel.campus}
-                          feeUgx={offer.accessFeeUgx}
-                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAcceptedBroker({
+                              brokerId: offer.id,
+                              brokerName: offer.userName,
+                              feeUgx: offer.accessFeeUgx,
+                            })
+                          }
+                          className="w-full px-4 py-3 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99]"
+                        >
+                          <FaIcon icon="fa-solid fa-circle-check" className="text-sm text-[#ffbe00]" />
+                          <span>Confirm Broker ({offer.userName.replace(/\s*\(.*?\)\s*/g, '').trim()})</span>
+                          <FaIcon icon="fa-solid fa-arrow-right" className="text-xs text-white" />
+                        </button>
                       )}
                     </div>
                   </div>
@@ -1541,13 +1965,17 @@ export default function ContactModal({
               })}
             </div>
           )}
+          </>
+          )}
         </div>
 
-        {/* Footer info note */}
-        <div className="p-3 bg-[#0f3a98] border-t border-[#0a2666] text-center text-[11px] text-white font-medium">
-          <FaIcon icon="fa-solid fa-circle-info" className="text-xs mr-1 text-[#ffbe00]" />
-          Hostel Connect guarantees transparent booking. Semester rent is paid at the hostel desk.
-        </div>
+        {/* Footer info note (hidden during focused booking/unlock steps to keep modal clean) */}
+        {!acceptedBroker && custodianStep === 'overview' && (
+          <div className="p-3 bg-[#0f3a98] border-t border-[#0a2666] text-center text-[11px] text-white font-medium">
+            <FaIcon icon="fa-solid fa-circle-info" className="text-xs mr-1 text-[#ffbe00]" />
+            Semester rent is paid directly at the hostel desk.
+          </div>
+        )}
       </div>
     </div>
   );

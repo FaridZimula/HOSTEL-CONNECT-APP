@@ -35,10 +35,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Default to Mary (Student)
-  const [currentUser, setCurrentUser] = useState<User | null>(
-    () => INITIAL_USERS.find(u => u.role === 'student') || INITIAL_USERS[6] || INITIAL_USERS[0]
-  );
+  // Always start signed out (guest visitor) — never auto-login to a dummy account
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   const PROFILE_OVERRIDES_KEY = 'hostel_connect_user_profiles';
 
@@ -70,14 +68,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    const DUMMY_USER_IDS = new Set([
+      'usr_student_mary',
+      'usr_custodian_olympia',
+      'usr_broker_brian',
+      'usr_admin_sarah',
+    ]);
+
+    const isDummyAccount = (u?: User | null) => {
+      if (!u) return false;
+      const id = String(u.id || '').toLowerCase();
+      const email = String(u.email || '').toLowerCase();
+      const name = String(u.name || '').toLowerCase();
+      return (
+        DUMMY_USER_IDS.has(id) ||
+        email.includes('mary.atuhaire') ||
+        name.includes('mary atuhaire')
+      );
+    };
+
     const saved = localStorage.getItem('hostel_connect_user');
     if (saved) {
       try {
         const parsed: User = JSON.parse(saved);
-        const override = parsed?.id ? getSavedProfileOverride(parsed.id) : null;
-        setCurrentUser(override ? { ...parsed, ...override } : parsed);
+        if (isDummyAccount(parsed)) {
+          localStorage.removeItem('hostel_connect_user');
+          localStorage.removeItem('hc_session_bearer');
+          setCurrentUser(null);
+        } else if (parsed?.id) {
+          const override = getSavedProfileOverride(parsed.id);
+          setCurrentUser(override ? { ...parsed, ...override } : parsed);
+        }
       } catch (e) {}
     }
+
+    // Hydrate real session (e.g. after Google OAuth callback or login) from /api/v1/auth/me
+    const bearer = localStorage.getItem('hc_session_bearer');
+    fetch('/api/v1/auth/me', {
+      cache: 'no-store',
+      headers: bearer ? { Authorization: `Bearer ${bearer}` } : undefined,
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data?.success && data.user && !isDummyAccount(data.user)) {
+          saveUser(data.user);
+        } else if (data?.user && isDummyAccount(data.user)) {
+          localStorage.removeItem('hostel_connect_user');
+          localStorage.removeItem('hc_session_bearer');
+          setCurrentUser(null);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const saveUser = (user: User | null) => {
@@ -90,6 +131,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchRole = (role: UserRole) => {
+    if (role === 'admin') {
+      // Admin access requires real authentication via /api/v1/auth/login or Google OAuth
+      return;
+    }
     const target = INITIAL_USERS.find(u => u.role === role);
     if (target) {
       const override = getSavedProfileOverride(target.id);
@@ -171,6 +216,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (data.success && data.user) {
+        if (data.token) {
+          try {
+            localStorage.setItem('hc_auth_token', data.token);
+          } catch {}
+        }
         saveUser(data.user);
         persistProfileOverride(data.user);
         return { success: true };
@@ -196,20 +246,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const loginWithGoogle = async (): Promise<{ success: boolean; error?: string }> => {
-    // Instant Google OAuth simulation
-    const googleUser: User = {
-      id: `usr_google_${Date.now()}`,
-      name: 'Google Student Account',
-      email: 'student@gmail.com',
-      phone: '+256770123456',
-      role: 'student',
-      status: 'active',
-      isVerified: true,
-      university: 'Makerere University',
-      createdAt: new Date().toISOString()
-    };
-    saveUser(googleUser);
-    return { success: true };
+    try {
+      const checkRes = await fetch('/api/v1/auth/google?check=1');
+      const checkData = await checkRes.json();
+      if (!checkRes.ok || !checkData.configured) {
+        return {
+          success: false,
+          error:
+            checkData.error ||
+            'Google OAuth is not configured yet. Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env.',
+        };
+      }
+      window.location.href = '/api/v1/auth/google';
+      return { success: true };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err?.message || 'Unable to start Google Sign-In right now.',
+      };
+    }
   };
 
   const registerUser = async (data: {
@@ -266,6 +321,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     saveUser(null);
+    try {
+      localStorage.removeItem('hc_auth_token');
+    } catch {}
     fetch('/api/v1/auth/me', { method: 'DELETE' }).catch(() => {});
   };
 

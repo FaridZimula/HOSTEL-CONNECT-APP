@@ -22,7 +22,7 @@ export default function Footer() {
 
           <div className="flex items-center gap-2.5 flex-wrap justify-center shrink-0">
             <a
-              href="https://wa.me/256700000000?text=Hello%20Hostel%20Connect,%20I%20am%20looking%20for%20a%20hostel"
+              href="https://wa.me/256793919128?text=Hello%20Hostel%20Connect,%20I%20am%20looking%20for%20a%20hostel"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#25D366] text-white text-xs font-medium hover:brightness-110 transition shadow-xs"
@@ -31,11 +31,11 @@ export default function Footer() {
               <span>WhatsApp</span>
             </a>
             <a
-              href="tel:+256700000000"
+              href="tel:+256793919128"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#ffbe00] text-[#0f3a98] text-xs font-medium hover:bg-yellow-400 transition shadow-xs"
             >
               <FaIcon icon="fa-solid fa-phone" className="text-xs" />
-              <span>+256 700 000 000</span>
+              <span>0793919128</span>
             </a>
           </div>
         </div>
@@ -69,10 +69,10 @@ export default function Footer() {
               {/* Social Links */}
               <div className="flex items-center gap-2 pt-1">
                 <a
-                  href="https://wa.me/256700000000"
+                  href="https://wa.me/256793919128"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#ffbe00] hover:text-[#0f3a98] text-white flex items-center justify-center text-xs transition"
+                  className="w-7 h-7 rounded-full bg-white hover:bg-[#ffbe00] text-[#0f3a98] flex items-center justify-center text-xs shadow-xs transition"
                   aria-label="WhatsApp"
                 >
                   <FaIcon icon="fa-brands fa-whatsapp" />
@@ -81,7 +81,7 @@ export default function Footer() {
                   href="https://twitter.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#ffbe00] hover:text-[#0f3a98] text-white flex items-center justify-center text-xs transition"
+                  className="w-7 h-7 rounded-full bg-white hover:bg-[#ffbe00] text-[#0f3a98] flex items-center justify-center text-xs shadow-xs transition"
                   aria-label="X (Twitter)"
                 >
                   <FaIcon icon="fa-brands fa-x-twitter" />
@@ -90,7 +90,7 @@ export default function Footer() {
                   href="https://facebook.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#ffbe00] hover:text-[#0f3a98] text-white flex items-center justify-center text-xs transition"
+                  className="w-7 h-7 rounded-full bg-white hover:bg-[#ffbe00] text-[#0f3a98] flex items-center justify-center text-xs shadow-xs transition"
                   aria-label="Facebook"
                 >
                   <FaIcon icon="fa-brands fa-facebook-f" />
@@ -99,7 +99,7 @@ export default function Footer() {
                   href="https://instagram.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#ffbe00] hover:text-[#0f3a98] text-white flex items-center justify-center text-xs transition"
+                  className="w-7 h-7 rounded-full bg-white hover:bg-[#ffbe00] text-[#0f3a98] flex items-center justify-center text-xs shadow-xs transition"
                   aria-label="Instagram"
                 >
                   <FaIcon icon="fa-brands fa-instagram" />
@@ -160,11 +160,6 @@ export default function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/download" className="hover:text-[#ffbe00] transition-colors">
-                      Download App
-                    </Link>
-                  </li>
-                  <li>
                     <a href="#safety" className="hover:text-[#ffbe00] transition-colors">
                       Safety Guide
                     </a>
@@ -206,6 +201,10 @@ export default function Footer() {
               <span className="font-medium text-white">© 2026 Hostel Connect Uganda</span>
               <span>•</span>
               <span>Uganda Data Protection Act, 2019</span>
+              <span>•</span>
+              <Link href="/cookie-policy" className="text-[#ffbe00] hover:underline font-medium">
+                Cookie Policy
+              </Link>
             </div>
 
             <div className="flex items-center gap-1.5">

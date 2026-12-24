@@ -12,6 +12,7 @@ model User {
   phone        String   @unique
   name         String
   email        String?  @unique
+  googleId     String?  @unique
   passwordHash String?
   role         String   @default("student") // student | broker | custodian | admin
   adminRole    String?  // superadmin | verifier | moderator | finance
@@ -21,9 +22,10 @@ model User {
   university   String?
   course       String?
   idNumber     String?
-  businessName String?
-  scoutCount   Int      @default(0)
-  createdAt    DateTime @default(now())
+  businessName     String?
+  scoutCount       Int      @default(0)
+  walletBalanceUgx Int      @default(0)
+  createdAt        DateTime @default(now())
 
   offers        Offer[]
   subscriptions UserSubscription[]
@@ -226,5 +228,127 @@ model AuditLog {
   before    Json?
   after     Json?
   timestamp DateTime @default(now())
+}
+
+model UniMarketFlyer {
+  id            String   @id
+  businessName  String
+  category      String
+  headline      String
+  tagline       String
+  campusTarget  String
+  discountBadge String?
+  imageUrl      String
+  contactType   String   @default("whatsapp") // whatsapp | call | link
+  contactValue  String
+  contactLabel  String   @default("Contact Business")
+  isActive      Boolean  @default(true)
+  order         Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id
+  name      String
+  email     String?
+  phone     String?
+  subject   String
+  message   String
+  userId    String?
+  status    String   @default("new") // new | read | resolved
+  createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String   @id
+  userId    String
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([email])
+}
+
+model InspectionBooking {
+  id                  String   @id
+  ref                 String   @unique
+  hostelId            String
+  hostelName          String
+  campus              String
+  area                String
+  studentId           String?
+  studentName         String
+  studentPhone        String?
+  studentEmail        String?
+  brokerId            String
+  brokerName          String
+  brokerEmail         String?
+  feeUgx              Int      @default(0)
+  paymentTiming       String   @default("now_momo") // now_momo | after_inspection
+  paymentMethod       String   @default("mtn")      // mtn | airtel | cash
+  payerPhone          String?
+  paymentStatus       String   @default("pending_on_tour") // paid | pending_on_tour
+  status              String   @default("pending")         // pending | accepted | completed | cancelled
+  meetingDate         String
+  meetingTime         String
+  meetingLocation     String
+  adminCommissionPaid Boolean  @default(false)
+  commissionAmountUgx Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([brokerId])
+  @@index([brokerEmail])
+  @@index([hostelId])
+  @@index([paymentStatus])
+}
+
+model WalletTransaction {
+  id           String   @id
+  userId       String
+  userName     String
+  userEmail    String?
+  type         String   // commission_credit | withdrawal
+  amountUgx    Int
+  status       String   @default("completed") // completed | pending | rejected
+  momoProvider String?  // mtn | airtel
+  momoPhone    String?
+  reference    String   @unique
+  note         String?
+  inspectionId String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([type, status])
+}
+
+model SavedHostel {
+  id        String   @id
+  userId    String
+  hostelId  String
+  roomId    String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, hostelId, roomId])
+  @@index([userId])
+}
+
+model HostelUnlock {
+  id           String   @id
+  userId       String
+  hostelId     String
+  paymentRef   String
+  amountUgx    Int      @default(5000)
+  momoProvider String?
+  momoPhone    String?
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, hostelId])
+  @@index([userId])
 }
 

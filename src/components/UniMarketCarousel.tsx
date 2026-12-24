@@ -22,108 +22,59 @@ export interface BusinessFlyer {
 
 const DEFAULT_FLYERS: BusinessFlyer[] = [
   {
-    id: 'flyer-1',
-    businessName: 'Kampala Express Laundromat',
-    category: 'Laundry & Dry Cleaning',
-    headline: 'Same-Day Student Wash, Dry & Fold',
-    tagline: 'Doorstep pickup from Kikoni, Wandegeya, Nakawa & Banda. Special student rates per basket.',
-    campusTarget: 'Makerere & MUBS Campuses',
-    discountBadge: '20% Off 1st Order',
-    imageUrl: 'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?auto=format&fit=crop&w=1400&q=80',
+    id: 'flyer-ad-1',
+    businessName: 'Uni Market Featured Deal 1',
+    category: 'Student Services',
+    headline: 'Featured Campus Offer 1',
+    tagline: 'Exclusive student offer near your university campus.',
+    campusTarget: 'All Major Campuses',
+    imageUrl: '/WEB%20ADVERT%201.png',
     contactAction: {
       type: 'whatsapp',
-      value: 'https://wa.me/256700000000?text=Hello%20Kampala%20Express%20Laundromat,%20I%20need%20student%20laundry%20pickup',
-      label: 'Order Pickup'
+      value: 'https://wa.me/256793919128?text=Hello%20Hostel%20Connect%20Uni%20Market,%20I%20am%20interested%20in%20Advert%201',
+      label: 'WhatsApp'
     }
   },
   {
-    id: 'flyer-2',
-    businessName: 'Campus Bite & Coffee Hub',
-    category: 'Student Cafe & Meals',
-    headline: 'Fresh Meals, Fast WiFi & Study Booths',
-    tagline: 'Breakfast wraps, Rolex combos & rich Ugandan coffee. Open 7:00 AM till midnight.',
-    campusTarget: 'Near Makerere Western Gate',
-    discountBadge: 'UGX 5,000 Lunch Combo',
-    imageUrl: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1400&q=80',
+    id: 'flyer-ad-2',
+    businessName: 'Uni Market Featured Deal 2',
+    category: 'Student Services',
+    headline: 'Featured Campus Offer 2',
+    tagline: 'Exclusive student offer near your university campus.',
+    campusTarget: 'All Major Campuses',
+    imageUrl: '/WEB%20ADVERT%202.png',
     contactAction: {
       type: 'whatsapp',
-      value: 'https://wa.me/256700000000?text=Hello%20Campus%20Bite,%20can%20I%20view%20today%20special%20menu',
-      label: 'View Menu'
+      value: 'https://wa.me/256793919128?text=Hello%20Hostel%20Connect%20Uni%20Market,%20I%20am%20interested%20in%20Advert%202',
+      label: 'WhatsApp'
     }
   },
   {
-    id: 'flyer-3',
-    businessName: 'NextGen Student Tech Clinic',
-    category: 'Laptop & Phone Repair',
-    headline: 'Fast Screen, Battery & Software Fixes',
-    tagline: 'Certified technicians on site. Free diagnostics for students and 90-day warranty.',
-    campusTarget: 'Sir Apollo Kaggwa Rd & Nakawa',
-    discountBadge: 'Free PC Diagnostic',
-    imageUrl: 'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=1400&q=80',
+    id: 'flyer-ad-3',
+    businessName: 'Uni Market Featured Deal 3',
+    category: 'Student Services',
+    headline: 'Featured Campus Offer 3',
+    tagline: 'Exclusive student offer near your university campus.',
+    campusTarget: 'All Major Campuses',
+    imageUrl: '/WEB%20ADVERT%203.png',
     contactAction: {
-      type: 'call',
-      value: 'tel:+256700000000',
-      label: 'Call Technician'
+      type: 'whatsapp',
+      value: 'https://wa.me/256793919128?text=Hello%20Hostel%20Connect%20Uni%20Market,%20I%20am%20interested%20in%20Advert%203',
+      label: 'WhatsApp'
     }
   },
   {
-    id: 'flyer-4',
-    businessName: 'Scholars Stationery & Print Hub',
-    category: 'Printing & Binding',
-    headline: 'Dissertation Printing, Spiral Binding & Plots',
-    tagline: 'High-speed color printing, coursework copying, laminating & graphic design supplies.',
-    campusTarget: 'Kyambogo Banda & UCU Mukono',
-    discountBadge: 'Coursework Bulk Rates',
-    imageUrl: 'https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=1400&q=80',
+    id: 'flyer-ad-4',
+    businessName: 'Uni Market Featured Deal 4',
+    category: 'Student Services',
+    headline: 'Featured Campus Offer 4',
+    tagline: 'Exclusive student offer near your university campus.',
+    campusTarget: 'All Major Campuses',
+    imageUrl: '/WEB%20ADVERT%204.png',
     contactAction: {
       type: 'whatsapp',
-      value: 'https://wa.me/256700000000?text=Hello%20Scholars%20Print,%20I%20have%20coursework%20to%20print',
-      label: 'Send Documents'
-    }
-  },
-  {
-    id: 'flyer-5',
-    businessName: 'SafeRide Student Boda Network',
-    category: 'Campus Transit',
-    headline: 'Safe, Vetted Riders for Early & Late Classes',
-    tagline: 'Fixed student fares between hostels, lecture rooms, and campus libraries. Clean helmets provided.',
-    campusTarget: 'All Major Kampala Campuses',
-    discountBadge: 'Fixed Campus Fares',
-    imageUrl: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1400&q=80',
-    contactAction: {
-      type: 'whatsapp',
-      value: 'https://wa.me/256700000000?text=Hello%20SafeRide,%20I%20want%20to%20book%20a%20campus%20rider',
-      label: 'Book Ride'
-    }
-  },
-  {
-    id: 'flyer-6',
-    businessName: 'Peak Fitness & Martial Arts',
-    category: 'Gym & Student Wellness',
-    headline: 'Affordable Semester Gym Memberships',
-    tagline: 'Full cardio suite, heavy weights, aerobics classes and certified personal trainers.',
-    campusTarget: 'Wandegeya & Nakawa',
-    discountBadge: 'UGX 60K / Month Student Pass',
-    imageUrl: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1400&q=80',
-    contactAction: {
-      type: 'whatsapp',
-      value: 'https://wa.me/256700000000?text=Hello%20Peak%20Fitness,%20tell%20me%20about%20the%20student%20pass',
-      label: 'Get Student Pass'
-    }
-  },
-  {
-    id: 'flyer-7',
-    businessName: 'Hostel Groceries & Fresh Mart',
-    category: 'Supermarket & Essentials',
-    headline: 'Cooking Gas Refills & Fresh Food Baskets',
-    tagline: 'Order 6kg gas refills, cooking oil, rice, and fresh fruits delivered straight to your room.',
-    campusTarget: 'Kikoni & Kataza Hostels',
-    discountBadge: 'Free Hostel Delivery',
-    imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=80',
-    contactAction: {
-      type: 'whatsapp',
-      value: 'https://wa.me/256700000000?text=Hello%20Fresh%20Mart,%20I%20need%20cooking%20gas%20refill%20delivered',
-      label: 'Order Essentials'
+      value: 'https://wa.me/256793919128?text=Hello%20Hostel%20Connect%20Uni%20Market,%20I%20am%20interested%20in%20Advert%204',
+      label: 'WhatsApp'
     }
   }
 ];
@@ -134,19 +85,47 @@ export default function UniMarketCarousel() {
   const [flyers, setFlyers] = useState<BusinessFlyer[]>(DEFAULT_FLYERS);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load any user-created flyers from localStorage
+  // Load live Uni Market flyers from public API (with localStorage/default fallback)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('uni_market_flyers');
-      if (saved) {
-        const parsed: BusinessFlyer[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setFlyers([...parsed, ...DEFAULT_FLYERS]);
+    let mounted = true;
+    fetch('/api/v1/uni-market', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => {
+        if (!mounted) return;
+        if (data?.success && Array.isArray(data.flyers) && data.flyers.length > 0) {
+          const apiFlyers: BusinessFlyer[] = data.flyers.map((f: any) => ({
+            id: f.id,
+            businessName: f.businessName,
+            category: f.category,
+            headline: f.headline,
+            tagline: f.tagline,
+            campusTarget: f.campusTarget,
+            discountBadge: f.discountBadge || undefined,
+            imageUrl: f.imageUrl,
+            contactAction: {
+              type: (f.contactType || 'whatsapp') as 'whatsapp' | 'call' | 'link',
+              value: f.contactValue,
+              label: f.contactLabel || 'Contact Business',
+            },
+          }));
+          setFlyers(apiFlyers);
+          setCurrentIndex(0);
         }
-      }
-    } catch (e) {
-      // fallback to defaults
-    }
+      })
+      .catch(() => {
+        try {
+          const saved = localStorage.getItem('uni_market_flyers');
+          if (saved) {
+            const parsed: BusinessFlyer[] = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setFlyers([...parsed, ...DEFAULT_FLYERS]);
+            }
+          }
+        } catch {}
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Slow automated animation (6 seconds per slide)
@@ -181,8 +160,8 @@ export default function UniMarketCarousel() {
             Uni Market
           </h2>
 
-          <p className="text-xs text-slate-500 font-normal mt-0.5 line-clamp-1 sm:line-clamp-none max-w-xl text-center sm:text-left">
-            Special student offers on laundry, meals, tech repair & essentials near campus
+          <p className="text-[13px] sm:text-[14px] text-slate-500 font-normal mt-1 max-w-md text-center sm:text-left leading-snug">
+            Student deals on meals, laundry &amp; campus essentials
           </p>
         </div>
 
@@ -227,7 +206,7 @@ export default function UniMarketCarousel() {
             const isActive = index === currentIndex;
             const whatsappUrl = flyer.contactAction.type === 'whatsapp'
               ? flyer.contactAction.value
-              : `https://wa.me/256700000000?text=Hello%20${encodeURIComponent(flyer.businessName)},%20I%20saw%20your%20flyer%20on%20Hostel%20Connect`;
+              : `https://wa.me/256793919128?text=Hello%20${encodeURIComponent(flyer.businessName)},%20I%20saw%20your%20flyer%20on%20Hostel%20Connect`;
 
             return (
               <div
@@ -243,24 +222,22 @@ export default function UniMarketCarousel() {
                   className="w-full h-full object-cover transform scale-100 transition-transform duration-7000 ease-out"
                 />
 
-                {/* Subtle bottom shadow vignette only to ensure WhatsApp button and slider count stand out */}
-                <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none" />
-
-                {/* Bottom Overlay Bar: Only WhatsApp Button & Slider Count */}
-                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5 flex items-center justify-between z-20">
-                  {/* WhatsApp Button */}
+                {/* Bottom Overlay Bar: Compact WhatsApp Circle & Slider Count (No dark gradient) */}
+                <div className="absolute inset-x-0 bottom-0 p-2 sm:p-3 flex items-center justify-between z-20">
+                  {/* Compact WhatsApp Icon-Only Circle Button */}
                   <a
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs sm:text-sm font-medium transition shadow-md shrink-0 hover:scale-105 active:scale-95"
+                    title={`Chat with ${flyer.businessName} on WhatsApp`}
+                    aria-label={`Chat with ${flyer.businessName} on WhatsApp`}
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white inline-flex items-center justify-center border border-white/90 transition shadow-sm shrink-0 hover:scale-105 active:scale-95"
                   >
                     <FaIcon icon="fa-brands fa-whatsapp" className="text-sm sm:text-base text-white" />
-                    <span>WhatsApp</span>
                   </a>
 
                   {/* Slider Count */}
-                  <div className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs text-white text-[10px] sm:text-xs font-medium tracking-wide border border-white/10 shadow-xs">
+                  <div className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[9px] sm:text-[11px] font-medium tracking-wide border border-white/10 shadow-xs">
                     Ad {index + 1}/{flyers.length}
                   </div>
                 </div>

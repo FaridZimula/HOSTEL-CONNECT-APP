@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import FaIcon from './FaIcon';
+import StudentBookingsCart from './StudentBookingsCart';
+import SavedHostelsCart from './SavedHostelsCart';
 
 interface NavbarProps {
   onOpenAuth?: (mode: 'login' | 'register') => void;
@@ -11,9 +13,21 @@ interface NavbarProps {
   onOpenCompare?: () => void;
 }
 
+const ADMIN_EMAILS = [
+  'hostelconnectuganda@gmail.com',
+  'faridzimula602@gmail.com',
+  'bongolealvin24@gmail.com',
+  'wakhunguben4@gmail.com',
+];
+
 export default function Navbar({ onOpenAuth, shortlistCount = 0, onOpenCompare }: NavbarProps) {
   const { currentUser, switchRole, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const canAccessAdmin = Boolean(
+    currentUser &&
+      (currentUser.role === 'admin' ||
+        ADMIN_EMAILS.includes(String(currentUser.email || '').trim().toLowerCase()))
+  );
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
@@ -43,20 +57,26 @@ export default function Navbar({ onOpenAuth, shortlistCount = 0, onOpenCompare }
         )}
 
         {/* User Account / Login & Register Action */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 shrink-0">
+          {/* Saved / Liked Rooms Cart (Only appears when user has saved rooms) */}
+          <SavedHostelsCart />
+
+          {/* Student Booked Hostels Cart (Only appears after booking a room) */}
+          <StudentBookingsCart />
+
           <Link
-            href="/download"
-            className="hidden lg:inline-flex px-3.5 py-1.5 rounded-lg bg-[#ffbe00] hover:bg-[#e5aa00] text-[#0f3a98] text-xs sm:text-sm font-medium shadow-sm transition items-center gap-1.5"
+            href="/contact"
+            className="hidden lg:inline-flex px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0f3a98] text-slate-700 hover:text-[#0f3a98] text-xs font-medium transition items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            <FaIcon icon="fa-solid fa-download" className="text-xs" />
-            <span>Download Our App</span>
+            <FaIcon icon="fa-solid fa-headset" className="text-xs text-[#0f3a98]" />
+            <span>Contact Us</span>
           </Link>
           {currentUser ? (
-            <div className="hidden md:flex items-center gap-2.5">
+            <div className="hidden md:flex items-center gap-2.5 shrink-0">
               {(currentUser.role === 'custodian' || currentUser.role === 'broker') && (
                 <Link
                   href="/seller"
-                  className="px-3 py-1.5 rounded-lg bg-[#e8effc] hover:bg-blue-100 text-[#0f3a98] text-xs font-medium border border-blue-200 transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-[#e8effc] hover:bg-blue-100 text-[#0f3a98] text-xs font-medium border border-blue-200 transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <FaIcon
                     icon={currentUser.role === 'custodian' ? 'fa-solid fa-hotel' : 'fa-solid fa-person-walking'}
@@ -65,26 +85,26 @@ export default function Navbar({ onOpenAuth, shortlistCount = 0, onOpenCompare }
                   <span>{currentUser.role === 'custodian' ? 'Custodian Portal' : 'Broker Portal'}</span>
                 </Link>
               )}
-              {currentUser.role === 'admin' && (
+              {canAccessAdmin && (
                 <Link
                   href="/admin"
-                  className="px-3 py-1.5 rounded-lg bg-[#e8effc] hover:bg-blue-100 text-[#0f3a98] text-xs font-medium border border-blue-200 transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-[#e8effc] hover:bg-blue-100 text-[#0f3a98] text-xs font-medium border border-blue-200 transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <FaIcon icon="fa-solid fa-shield-halved" className="text-xs text-[#0f3a98]" />
                   <span>Admin Panel</span>
                 </Link>
               )}
-              <div className="text-right">
-                <div className="text-xs font-medium text-slate-900 flex items-center justify-end gap-1.5">
-                  {currentUser.name}
+              <div className="text-right max-w-[160px] leading-tight">
+                <div className="text-xs font-medium text-slate-900 flex items-center justify-end gap-1 truncate">
+                  <span className="truncate">{currentUser.name}</span>
                   {currentUser.isVerified && (
-                    <FaIcon icon="fa-solid fa-circle-check" className="text-xs text-[#0f3a98]" />
+                    <FaIcon icon="fa-solid fa-circle-check" className="text-xs text-[#0f3a98] shrink-0" />
                   )}
                 </div>
-                <div className="text-[11px] text-slate-500 capitalize flex items-center justify-end gap-1 font-normal">
-                  <span className="text-[#0f3a98] font-medium">{currentUser.role}</span>
+                <div className="text-[11px] text-slate-500 capitalize flex items-center justify-end gap-1 font-normal truncate">
+                  <span className="text-[#0f3a98] font-medium shrink-0">{currentUser.role}</span>
                   {currentUser.university && (
-                    <span className="text-slate-400">• {currentUser.university}</span>
+                    <span className="text-slate-400 truncate">• {currentUser.university}</span>
                   )}
                 </div>
               </div>
@@ -225,6 +245,16 @@ export default function Navbar({ onOpenAuth, shortlistCount = 0, onOpenCompare }
                   <span>{currentUser.role === 'custodian' ? 'Open Custodian Portal' : 'Open Broker Portal'}</span>
                 </Link>
               )}
+              {canAccessAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-sm font-medium shadow-sm transition flex items-center justify-center gap-2"
+                >
+                  <FaIcon icon="fa-solid fa-shield-halved" className="text-xs text-[#ffbe00]" />
+                  <span>Open Admin Panel</span>
+                </Link>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -252,12 +282,12 @@ export default function Navbar({ onOpenAuth, shortlistCount = 0, onOpenCompare }
           )}
 
           <Link
-            href="/download"
+            href="/contact"
             onClick={() => setMobileMenuOpen(false)}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#ffbe00] hover:bg-[#e5aa00] text-[#0f3a98] text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-[#e8effc] text-[#0f3a98] text-sm font-semibold transition flex items-center justify-center gap-2"
           >
-            <FaIcon icon="fa-solid fa-download" className="text-xs text-[#0f3a98]" />
-            <span>Download Our App</span>
+            <FaIcon icon="fa-solid fa-headset" className="text-xs text-[#0f3a98]" />
+            <span>Contact Us</span>
           </Link>
 
           {shortlistCount > 0 && onOpenCompare && (

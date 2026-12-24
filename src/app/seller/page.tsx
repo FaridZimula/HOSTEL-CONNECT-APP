@@ -10,6 +10,7 @@ import { Hostel, HostelPhoto, Offer, SubscriptionPlan, UserSubscription } from '
 import { expandHostelsToRoomCards, formatUGX, getRoomOfferingSummary, isDoubleRoomType, pickRoomCardPhoto } from '@/lib/utils';
 import FaIcon from '@/components/FaIcon';
 import BoundedSelect from '@/components/BoundedSelect';
+import { BrokerRequestsPanel, BrokerWalletPanel } from '@/components/BrokerWalletPanel';
 
 /** Reusable image & video gallery manager for creating or editing hostel listings. */
 function HostelMediaEditor({
@@ -282,7 +283,7 @@ function HostelMediaEditor({
 
 export default function SellerPortalPage() {
   const { currentUser, switchRole, updateUserProfile } = useAuth();
-  const [activeTab, setActiveTab] = useState<'listings' | 'analytics' | 'subscription' | 'add'>('listings');
+  const [activeTab, setActiveTab] = useState<'listings' | 'requests' | 'wallet' | 'analytics' | 'subscription' | 'add'>('listings');
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
@@ -311,8 +312,8 @@ export default function SellerPortalPage() {
   const [formLat, setFormLat] = useState('0.3345');
   const [formLng, setFormLng] = useState('32.5621');
   const [formDistance, setFormDistance] = useState('');
-  const [formAccessFee, setFormAccessFee] = useState('20000');
-  const [formPhone, setFormPhone] = useState('+256 700 123 456');
+  const [formAccessFee, setFormAccessFee] = useState('10000');
+  const [formPhone, setFormPhone] = useState('');
   const [formRoomOffering, setFormRoomOffering] = useState<'both' | 'single_only' | 'double_only'>('both');
   const [formSingleStyle, setFormSingleStyle] = useState<'single' | 'self_contained_single'>('single');
   const [formDoubleStyle, setFormDoubleStyle] = useState<'double' | 'self_contained_double'>('double');
@@ -362,6 +363,9 @@ export default function SellerPortalPage() {
   const [updateMsg, setUpdateMsg] = useState('');
 
   useEffect(() => {
+    if (currentUser?.phone && !formPhone) {
+      setFormPhone(currentUser.phone);
+    }
     if (currentUser?.role === 'broker' && activeTab === 'subscription') {
       setActiveTab('listings');
     } else if (currentUser?.role === 'custodian') {
@@ -789,6 +793,13 @@ export default function SellerPortalPage() {
               <div className="relative h-28 sm:h-32 rounded-[18px] bg-[#0f3a98] overflow-hidden">
                 <span className="pointer-events-none absolute -top-10 -left-8 w-36 h-36 rounded-full bg-white/[0.06]" />
                 <span className="pointer-events-none absolute -bottom-12 right-12 w-44 h-44 rounded-full bg-white/[0.06]" />
+                <Link
+                  href="/"
+                  className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-[#ffbe00] text-[#0f3a98] text-xs font-semibold shadow-md transition"
+                >
+                  <FaIcon icon="fa-solid fa-arrow-left" className="text-[11px]" />
+                  <span>Back to Home</span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setActiveTab('add')}
@@ -910,6 +921,26 @@ export default function SellerPortalPage() {
                   >
                     My Listings
                   </button>
+                  {currentUser?.role === 'broker' && (
+                    <>
+                      <button
+                        onClick={() => setActiveTab('requests')}
+                        className={`px-3.5 py-2.5 sm:py-2 rounded-lg transition text-center whitespace-nowrap ${
+                          activeTab === 'requests' ? 'bg-[#0f3a98] text-[#ffbe00] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Client Requests
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('wallet')}
+                        className={`px-3.5 py-2.5 sm:py-2 rounded-lg transition text-center whitespace-nowrap ${
+                          activeTab === 'wallet' ? 'bg-[#0f3a98] text-[#ffbe00] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        My Wallet
+                      </button>
+                    </>
+                  )}
                   <button
                     onClick={() => setActiveTab('analytics')}
                     className={`px-3.5 py-2.5 sm:py-2 rounded-lg transition text-center whitespace-nowrap ${
@@ -930,9 +961,7 @@ export default function SellerPortalPage() {
                   )}
                   <button
                     onClick={() => setActiveTab('add')}
-                    className={`px-3.5 py-2.5 sm:py-2 rounded-lg bg-[#ffbe00] hover:bg-[#e5aa00] text-[#0f3a98] font-semibold transition flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap ${
-                      currentUser?.role === 'broker' ? 'col-span-2 sm:col-span-1' : ''
-                    }`}
+                    className="px-3.5 py-2.5 sm:py-2 rounded-lg bg-[#ffbe00] hover:bg-[#e5aa00] text-[#0f3a98] font-semibold transition flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
                   >
                     <FaIcon icon="fa-solid fa-plus" className="text-xs" />
                     <span>Add Hostel</span>
@@ -942,6 +971,22 @@ export default function SellerPortalPage() {
             </div>
           );
         })()}
+
+        {/* BROKER CLIENT INSPECTION REQUESTS */}
+        {activeTab === 'requests' && (
+          <BrokerRequestsPanel
+            userId={currentUser?.id}
+            userEmail={currentUser?.email}
+          />
+        )}
+
+        {/* BROKER WALLET & MOBILE MONEY WITHDRAWALS */}
+        {activeTab === 'wallet' && (
+          <BrokerWalletPanel
+            userId={currentUser?.id}
+            defaultPhone={currentUser?.phone}
+          />
+        )}
 
         {/* TAB 1: LISTINGS & INVENTORY MANAGEMENT */}
         {activeTab === 'listings' && (() => {
@@ -1437,7 +1482,7 @@ export default function SellerPortalPage() {
 
             {/* Weekly Summary Banner */}
             <div className="p-5 sm:p-6 rounded-2xl bg-[#0f3a98] border border-[#0f3a98] text-white flex flex-col items-center justify-center text-center gap-2.5 shadow-sm">
-              <div className="w-10 h-10 rounded-xl bg-white/15 text-[#ffbe00] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-white text-[#0f3a98] flex items-center justify-center shrink-0 shadow-xs">
                 <FaIcon icon="fa-solid fa-chart-line" className="text-sm" />
               </div>
               <div className="max-w-lg">
@@ -1992,7 +2037,7 @@ export default function SellerPortalPage() {
                 type="button"
                 onClick={() => setEditingHostel(null)}
                 aria-label="Close editor"
-                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition absolute right-3.5 top-3.5"
+                className="w-8 h-8 rounded-full bg-white hover:bg-blue-50 text-[#0f3a98] flex items-center justify-center shadow-xs transition absolute right-3.5 top-3.5"
               >
                 <FaIcon icon="fa-solid fa-xmark" className="text-xs" />
               </button>
@@ -2326,7 +2371,7 @@ export default function SellerPortalPage() {
                 type="button"
                 onClick={() => setAvatarModalOpen(false)}
                 aria-label="Close modal"
-                className="absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
+                className="absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-white hover:bg-blue-50 text-[#0f3a98] flex items-center justify-center shadow-xs transition"
               >
                 <FaIcon icon="fa-solid fa-xmark" className="text-xs" />
               </button>
