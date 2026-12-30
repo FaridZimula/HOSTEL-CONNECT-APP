@@ -1,8 +1,9 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Poppins } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
+import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 
 const poppins = Poppins({
   weight: ['300', '400', '500', '600'],
@@ -11,13 +12,29 @@ const poppins = Poppins({
   variable: '--font-poppins',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#0f3a98',
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: 'Hostel Connect Uganda | University Hostel Marketplace',
   description: 'Verified student hostels near Makerere, MUBS, Kyambogo and other Ugandan universities. Direct contact with custodians and verified campus scouts.',
   manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Hostel Connect',
+  },
   icons: {
-    icon: '/logo.png',
-    apple: '/logo.png',
+    icon: [
+      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
 };
 
@@ -40,6 +57,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-slate-50 flex flex-col antialiased text-slate-900 font-sans">
         <AuthProvider>
+          <ServiceWorkerRegistrar />
           {children}
           <CookieConsentBanner />
         </AuthProvider>
