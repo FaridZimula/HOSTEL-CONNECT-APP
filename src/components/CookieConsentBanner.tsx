@@ -35,7 +35,7 @@ export default function CookieConsentBanner() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:max-w-md z-50 bg-white border border-blue-200 rounded-2xl shadow-2xl p-4 font-sans animate-in fade-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-md z-50 bg-white border border-blue-200 rounded-2xl shadow-2xl p-4 font-sans animate-in fade-in slide-in-from-bottom-4 duration-200">
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-full bg-[#0f3a98] text-white flex items-center justify-center shrink-0 shadow-xs">
           <FaIcon icon="fa-solid fa-cookie-bite" className="text-sm text-white" />

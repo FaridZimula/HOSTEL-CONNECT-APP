@@ -144,3 +144,29 @@ nextjs-portal {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Native-like mobile app behavior, safe areas, and bottom-nav clearance */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (display-mode: standalone) {
+  .site-footer {
+    display: none !important;
+  }
+}
+
+nav,
+header,
+button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

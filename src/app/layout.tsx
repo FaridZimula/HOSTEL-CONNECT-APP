@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
+import MobileBottomNav from '@/components/MobileBottomNav';
 
 const poppins = Poppins({
   weight: ['300', '400', '500', '600'],
@@ -16,6 +17,7 @@ export const viewport: Viewport = {
   themeColor: '#0f3a98',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
@@ -59,6 +61,7 @@ export default function RootLayout({
         <AuthProvider>
           <ServiceWorkerRegistrar />
           {children}
+          <MobileBottomNav />
           <CookieConsentBanner />
         </AuthProvider>
       </body>

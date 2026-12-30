@@ -4,7 +4,7 @@ import FaIcon from './FaIcon';
 
 export default function Footer() {
   return (
-    <div className="mt-10 sm:mt-14">
+    <div className="site-footer hidden md:block mt-10 sm:mt-14">
       {/* Compact Assistance Banner */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-5 sm:mb-6">
         <div className="bg-[#0f3a98] rounded-2xl shadow-md border border-blue-900/40 p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4 text-white">
