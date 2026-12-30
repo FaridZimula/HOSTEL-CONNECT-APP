@@ -1,9 +1,8 @@
-const CACHE_VERSION = 'hostel-connect-v1';
+const CACHE_VERSION = 'hostel-connect-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 const PRECACHE_URLS = [
-  '/',
   '/offline.html',
   '/manifest.webmanifest',
   '/icons/icon-192x192.png',
@@ -15,7 +14,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        Promise.allSettled(
+          PRECACHE_URLS.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' }))
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -41,7 +46,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache API calls or non-http(s) requests
+  // Never cache API calls or cross-origin requests
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
@@ -90,4 +95,3 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
-

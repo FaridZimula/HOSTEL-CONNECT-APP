@@ -56,6 +56,12 @@ export default function RootLayout({
           crossOrigin="anonymous"
           referrerPolicy="no-referrer"
         />
+        {/* Immediate Service Worker registration so browsers & PWABuilder detect /sw.js right away */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(){}); }`,
+          }}
+        />
       </head>
       <body className="min-h-screen bg-slate-50 flex flex-col antialiased text-slate-900 font-sans">
         <AuthProvider>
