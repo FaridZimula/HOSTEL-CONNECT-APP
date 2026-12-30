@@ -25,6 +25,9 @@ export default function HostelDetailPage() {
   const [moreProperties, setMoreProperties] = useState<Hostel[]>([]);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
   // Modals
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -43,8 +46,21 @@ export default function HostelDetailPage() {
     try {
       const saved = localStorage.getItem('hostel_connect_unlocked');
       if (saved) setUnlockedHostels(JSON.parse(saved));
-      const roomParam = new URLSearchParams(window.location.search).get('room');
+      const sp = new URLSearchParams(window.location.search);
+      const roomParam = sp.get('room');
       if (roomParam) setHighlightedRoomId(roomParam);
+      if (sp.get('book') === '1' && isAuthenticated) {
+        setIsContactOpen(true);
+      }
+      const shortlistKey = currentUser?.id
+        ? `hostel_connect_shortlist_${currentUser.id}`
+        : 'hostel_connect_shortlist_guest';
+      const savedListRaw = localStorage.getItem(shortlistKey);
+      if (savedListRaw) {
+        const parsed: string[] = JSON.parse(savedListRaw);
+        const key = roomParam ? `${hostelId}:${roomParam}` : hostelId;
+        setIsSaved(parsed.includes(key) || parsed.includes(hostelId));
+      }
     } catch (e) {}
 
     // Hydrate cross-device custodian unlocks from PostgreSQL for signed-in users
@@ -245,74 +261,44 @@ export default function HostelDetailPage() {
   const activeMedia = photos[selectedPhotoIndex] || photos[0];
   const isVideo = activeMedia?.mediaType === 'video';
 
+  const handleToggleSave = () => {
+    if (!hostel) return;
+    const shortlistKey = currentUser?.id
+      ? `hostel_connect_shortlist_${currentUser.id}`
+      : 'hostel_connect_shortlist_guest';
+    const saveKey = highlightedRoomId ? `${hostel.id}:${highlightedRoomId}` : hostel.id;
+    try {
+      const existing: string[] = JSON.parse(localStorage.getItem(shortlistKey) || '[]');
+      const next = existing.includes(saveKey)
+        ? existing.filter(id => id !== saveKey)
+        : [...existing, saveKey];
+      localStorage.setItem(shortlistKey, JSON.stringify(next));
+      window.dispatchEvent(new Event('hc_saved_updated'));
+      setIsSaved(next.includes(saveKey));
+    } catch {
+      setIsSaved(prev => !prev);
+    }
+    if (currentUser?.id) {
+      fetch('/api/v1/saved', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          hostelId: hostel.id,
+          roomId: highlightedRoomId || '',
+        }),
+      }).catch(() => {});
+    }
+  };
+
   // ── Page ──────────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-[#f7f8fc] flex flex-col font-sans">
 
-      {/* ── Sticky top bar (back + home + title + report) ───────────────────── */}
-      <div className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              if (typeof window !== 'undefined' && window.history.length > 1) {
-                router.back();
-              } else {
-                router.push('/');
-              }
-            }}
-            className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center hover:bg-slate-50 transition"
-            aria-label="Go back"
-          >
-            <FaIcon icon="fa-solid fa-arrow-left" className="text-sm text-[#0f3a98]" />
-          </button>
+      <main className="flex-1 pb-36 md:pb-24">
 
-          <Link
-            href="/"
-            className="h-9 px-3 rounded-full bg-[#e8effc] hover:bg-blue-100 text-[#0f3a98] text-xs font-semibold flex items-center gap-1.5 transition"
-            aria-label="Go to homepage"
-          >
-            <FaIcon icon="fa-solid fa-house" className="text-xs" />
-            <span className="hidden sm:inline">Home</span>
-          </Link>
-        </div>
-
-        <span className="text-sm font-semibold text-slate-800 truncate max-w-[170px] sm:max-w-[260px]">
-          {isUnlocked ? hostel.name : `${hostel.area} Hostel`}
-        </span>
-
-        <button
-          onClick={() => setIsReportOpen(true)}
-          className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center hover:bg-slate-50 transition"
-          aria-label="Report listing"
-          title="Report listing"
-        >
-          <FaIcon icon="fa-solid fa-ellipsis-vertical" className="text-sm text-slate-500" />
-        </button>
-      </div>
-
-      {/* ── Approval status banners ──────────────────────────────────────────── */}
-      {(hostel.approvalStatus === 'pending' || hostel.approvalStatus === 'rejected') && (
-        <div className={`mt-14 mx-4 mt-16 p-3 rounded-xl border text-xs font-medium flex items-center gap-2 ${
-          hostel.approvalStatus === 'pending'
-            ? 'bg-amber-50 border-amber-300 text-amber-950'
-            : 'bg-rose-50 border-rose-200 text-rose-900'
-        }`}>
-          <FaIcon
-            icon={hostel.approvalStatus === 'pending' ? 'fa-solid fa-clock' : 'fa-solid fa-ban'}
-            className={hostel.approvalStatus === 'pending' ? 'text-amber-700' : 'text-rose-600'}
-          />
-          <span>
-            {hostel.approvalStatus === 'pending'
-              ? 'Pending Admin Approval — hidden from public search until approved.'
-              : 'Rejected by Admin — not shown in public search.'}
-          </span>
-        </div>
-      )}
-
-      <main className="flex-1 pb-28 pt-14">
-
-        {/* ── Hero Photo / Video Gallery ───────────────────────────────────── */}
-        <div className="relative w-full" style={{ height: '280px' }}>
+        {/* ── Full-Bleed Edge-to-Edge Hero Photo / Video ─────────────────────── */}
+        <div className="relative w-full h-[300px] sm:h-[380px] bg-slate-900">
           {isVideo ? (
             <video
               key={activeMedia.url}
@@ -320,133 +306,255 @@ export default function HostelDetailPage() {
               controls
               playsInline
               className="w-full h-full object-cover"
-              style={{ height: '280px' }}
             />
           ) : (
             <img
               src={activeMedia?.url || photos[0].url}
               alt={hostel.name}
               className="w-full h-full object-cover"
-              style={{ height: '280px' }}
             />
           )}
 
-          {/* Gradient overlay at bottom of hero */}
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
+          {/* Subtle top & bottom gradient scrims for icon legibility */}
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
 
-          {/* Status badge top-left */}
-          <div className="absolute top-4 left-4 flex flex-wrap gap-2 pointer-events-none">
+          {/* Floating Native App Header Controls (Back + Save + Report) */}
+          <div
+            className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-4 pt-3.5"
+            style={{ paddingTop: 'calc(0.85rem + env(safe-area-inset-top))' }}
+          >
+            <button
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push('/hostels');
+                }
+              }}
+              className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md shadow-md flex items-center justify-center hover:bg-white transition active:scale-95"
+              aria-label="Go back"
+            >
+              <FaIcon icon="fa-solid fa-arrow-left" className="text-sm text-slate-900" />
+            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleToggleSave}
+                className={`w-10 h-10 rounded-full backdrop-blur-md shadow-md flex items-center justify-center transition active:scale-95 ${
+                  isSaved
+                    ? 'bg-[#0f3a98] text-white'
+                    : 'bg-white/90 text-slate-800 hover:bg-white'
+                }`}
+                aria-label={isSaved ? 'Remove from saved' : 'Save hostel'}
+              >
+                <FaIcon
+                  icon={isSaved ? 'fa-solid fa-heart' : 'fa-regular fa-heart'}
+                  className="text-sm"
+                />
+              </button>
+
+              <button
+                onClick={() => setIsReportOpen(true)}
+                className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md shadow-md flex items-center justify-center hover:bg-white transition active:scale-95"
+                aria-label="Report listing"
+                title="Report listing"
+              >
+                <FaIcon icon="fa-solid fa-ellipsis-vertical" className="text-sm text-slate-700" />
+              </button>
+            </div>
+          </div>
+
+          {/* Status badge bottom-left */}
+          <div className="absolute bottom-9 left-4 flex flex-wrap gap-2 pointer-events-none">
             {hostel.status === 'claimed' ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#0f3a98] text-white shadow-md">
-                <FaIcon icon="fa-solid fa-shield-halved" className="text-xs text-[#ffbe00]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0f3a98]/95 text-white shadow-md backdrop-blur-xs">
+                <FaIcon icon="fa-solid fa-shield-halved" className="text-[10px] text-[#ffbe00]" />
                 Custodian Verified
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#ffbe00] text-[#0f3a98] shadow-md">
-                <FaIcon icon="fa-solid fa-tag" className="text-xs" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#ffbe00] text-[#0f3a98] shadow-md">
+                <FaIcon icon="fa-solid fa-tag" className="text-[10px]" />
                 Agent Listed
               </span>
             )}
           </div>
 
           {/* Photo counter bottom-right */}
-          <div className="absolute bottom-4 right-4 px-2.5 py-1 bg-black/70 text-white text-[11px] rounded-lg font-medium pointer-events-none">
+          <div className="absolute bottom-9 right-4 px-2.5 py-1 bg-black/65 text-white text-[11px] rounded-full font-medium pointer-events-none">
             {isVideo ? 'Video' : 'Photo'} {selectedPhotoIndex + 1}/{photos.length}
           </div>
         </div>
 
-        {/* ── Thumbnail strip ──────────────────────────────────────────────── */}
-        {photos.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto px-4 py-2.5 bg-white border-b border-slate-100">
-            {photos.map((p, idx) => (
-              <button
-                key={p.id}
-                onClick={() => setSelectedPhotoIndex(idx)}
-                className={`relative w-16 h-11 rounded-lg overflow-hidden border-2 shrink-0 transition ${
-                  selectedPhotoIndex === idx
-                    ? 'border-[#0f3a98] ring-2 ring-[#ffbe00]/60'
-                    : 'border-transparent opacity-60 hover:opacity-100'
-                }`}
-              >
-                {p.mediaType === 'video' ? (
-                  <div className="w-full h-full flex items-center justify-center bg-[#0f3a98]">
-                    <FaIcon icon="fa-solid fa-circle-play" className="text-[#ffbe00] text-sm" />
-                  </div>
-                ) : (
-                  <img src={p.url} alt="thumb" className="w-full h-full object-cover" />
-                )}
-              </button>
-            ))}
+        {/* ── Approval status banners ──────────────────────────────────────────── */}
+        {(hostel.approvalStatus === 'pending' || hostel.approvalStatus === 'rejected') && (
+          <div className={`max-w-2xl mx-auto px-4 pt-3`}>
+            <div className={`p-3 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+              hostel.approvalStatus === 'pending'
+                ? 'bg-amber-50 border-amber-300 text-amber-950'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}>
+              <FaIcon
+                icon={hostel.approvalStatus === 'pending' ? 'fa-solid fa-clock' : 'fa-solid fa-ban'}
+                className={hostel.approvalStatus === 'pending' ? 'text-amber-700' : 'text-rose-600'}
+              />
+              <span>
+                {hostel.approvalStatus === 'pending'
+                  ? 'Pending Admin Approval — hidden from public search until approved.'
+                  : 'Rejected by Admin — not shown in public search.'}
+              </span>
+            </div>
           </div>
         )}
 
-        {/* ── Main content card ─────────────────────────────────────────────── */}
-        <div className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+        {/* ── Rounded-Top White Content Sheet (matching mobile reference UI) ─── */}
+        <div className="relative z-10 -mt-6 bg-white rounded-t-3xl shadow-[0_-8px_24px_rgba(15,58,152,0.06)] max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-6 space-y-5">
 
-          {/* Title + rating */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
-            {reviews.length > 0 ? (
-              <div className="flex items-center gap-1 text-xs font-medium text-slate-700">
-                <FaIcon icon="fa-solid fa-star" className="text-[#ffbe00] text-[10px]" />
-                <span>{hostel.ratingAvg.toFixed(1)}</span>
-                <span className="text-slate-400">({reviews.length} review{reviews.length === 1 ? '' : 's'})</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                <FaIcon icon="fa-regular fa-star" className="text-slate-400 text-[10px]" />
-                <span>New listing • No student reviews yet</span>
-              </div>
-            )}
-
-            {/* Hostel name / anonymous title */}
-            <h1 className="text-xl font-semibold text-slate-900 leading-snug">
-              {isUnlocked
-                ? hostel.name
-                : `Verified ${hostel.genderPolicy === 'girls_only' ? "Girls' " : hostel.genderPolicy === 'boys_only' ? "Boys' " : ''}Student Hostel • ${hostel.area}`}
-            </h1>
-
-            {/* Distance */}
-            <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
-              <FaIcon icon="fa-solid fa-route" className="text-[10px] text-[#0f3a98]" />
-              {hostel.distanceCampusApprox}
-              {isUnlocked && (
-                <>
-                  <span className="text-slate-300">•</span>
-                  <span>Landmark: {hostel.landmark}</span>
-                </>
+          {/* Title + Location Pin */}
+          <div className="space-y-1.5">
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-[21px] sm:text-2xl font-bold text-slate-900 leading-tight">
+                {isUnlocked
+                  ? hostel.name
+                  : `${hostel.area} Verified ${hostel.genderPolicy === 'girls_only' ? "Girls' " : hostel.genderPolicy === 'boys_only' ? "Boys' " : ''}Hostel`}
+              </h1>
+              {reviews.length > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#fff8e1] text-slate-800 text-xs font-semibold shrink-0">
+                  <FaIcon icon="fa-solid fa-star" className="text-[#ffbe00] text-[10px]" />
+                  {hostel.ratingAvg.toFixed(1)}
+                </span>
               )}
+            </div>
+
+            <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+              <FaIcon icon="fa-solid fa-location-dot" className="text-xs text-[#0f3a98] shrink-0" />
+              <span>
+                {hostel.area}, {hostel.campus} • {hostel.distanceCampusApprox}
+                {isUnlocked && hostel.landmark ? ` • ${hostel.landmark}` : ''}
+              </span>
             </p>
-
-            {/* Selected Room Price — Always matches the currently selected room */}
-            {(() => {
-              const activeRoom = hostel.rooms.find(r => r.id === highlightedRoomId) || hostel.rooms[0];
-              const shownRent = activeRoom ? activeRoom.rentUgx : lowestRent;
-              return (
-                <div className="flex flex-col gap-0.5 pt-1">
-                  <div className="flex items-baseline gap-1.5 whitespace-nowrap min-w-0">
-                    <span className="text-[19px] sm:text-2xl font-bold text-[#0f3a98] leading-none whitespace-nowrap">
-                      {formatUGX(shownRent)}
-                    </span>
-                    <span className="text-xs sm:text-[13px] text-slate-500 font-normal whitespace-nowrap leading-none">
-                      / Per Semester
-                    </span>
-                  </div>
-                  {activeRoom && (
-                    <span className="text-[11px] text-slate-500 font-medium">
-                      Selected room: <strong className="text-[#0f3a98]">{activeRoom.name}</strong>
-                    </span>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Description */}
-            {hostel.description && (
-              <p className="text-sm text-slate-700 leading-relaxed pt-2 border-t border-slate-100 font-normal">
-                {hostel.description}
-              </p>
-            )}
           </div>
+
+          {/* Description with Read More / Show Less */}
+          {hostel.description && (
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold text-slate-900">Description</h2>
+              <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                {descExpanded || hostel.description.length <= 130
+                  ? hostel.description
+                  : `${hostel.description.slice(0, 130).trim()}... `}
+                {hostel.description.length > 130 && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded(prev => !prev)}
+                    className="text-[#0f3a98] font-semibold hover:underline ml-1"
+                  >
+                    {descExpanded ? 'Show Less' : 'Read More'}
+                  </button>
+                )}
+              </p>
+            </div>
+          )}
+
+          {/* Gallery Photos (3-tile row + See All button) */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">Gallery Photos</h2>
+              {photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setGalleryOpen(true)}
+                  className="text-xs font-semibold text-[#0f3a98] hover:underline"
+                >
+                  See All ({photos.length})
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              {photos.slice(0, 3).map((p, idx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setSelectedPhotoIndex(idx)}
+                  className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition ${
+                    selectedPhotoIndex === idx
+                      ? 'border-[#0f3a98] ring-2 ring-[#0f3a98]/20'
+                      : 'border-transparent hover:opacity-90'
+                  }`}
+                >
+                  {p.mediaType === 'video' ? (
+                    <div className="w-full h-full flex items-center justify-center bg-[#0f3a98]">
+                      <FaIcon icon="fa-solid fa-circle-play" className="text-[#ffbe00] text-2xl" />
+                    </div>
+                  ) : (
+                    <img src={p.url} alt={p.caption || 'Hostel photo'} className="w-full h-full object-cover" />
+                  )}
+                  {idx === 2 && photos.length > 3 && (
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGalleryOpen(true);
+                      }}
+                      className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold"
+                    >
+                      +{photos.length - 3} more
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Details 4-Column Icon Grid (matching reference mockup) */}
+          <div className="space-y-3 pt-1">
+            <h2 className="text-sm font-semibold text-slate-900">Details</h2>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="w-12 h-12 rounded-full bg-[#0f3a98] text-white flex items-center justify-center shadow-sm">
+                  <FaIcon icon="fa-solid fa-hotel" className="text-base" />
+                </div>
+                <span className="text-[11px] font-medium text-slate-700 leading-tight">
+                  {hostel.status === 'claimed' ? 'Verified' : 'Hostel'}
+                </span>
+              </div>
+
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="w-12 h-12 rounded-full bg-[#edf2fc] text-[#0f3a98] flex items-center justify-center">
+                  <FaIcon icon="fa-solid fa-bed" className="text-base" />
+                </div>
+                <span className="text-[11px] font-medium text-slate-700 leading-tight">
+                  {hostel.rooms.length} Room{hostel.rooms.length === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="w-12 h-12 rounded-full bg-[#edf2fc] text-[#0f3a98] flex items-center justify-center">
+                  <FaIcon icon="fa-solid fa-users" className="text-base" />
+                </div>
+                <span className="text-[11px] font-medium text-slate-700 leading-tight capitalize">
+                  {hostel.genderPolicy === 'girls_only'
+                    ? 'Girls Only'
+                    : hostel.genderPolicy === 'boys_only'
+                      ? 'Boys Only'
+                      : 'Mixed'}
+                </span>
+              </div>
+
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="w-12 h-12 rounded-full bg-[#edf2fc] text-[#0f3a98] flex items-center justify-center">
+                  <FaIcon icon="fa-solid fa-wifi" className="text-base" />
+                </div>
+                <span className="text-[11px] font-medium text-slate-700 leading-tight">
+                  {hostel.amenities.length} Perks
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Detailed Sections Below ──────────────────────────────────────── */}
+        <div className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
           {/* ── Room Types & Pricing ─────────────────────────────────────────── */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
@@ -797,18 +905,21 @@ export default function HostelDetailPage() {
 
       </main>
 
-      {/* ── Obvious Full-Width Sticky Bottom Booking Bar ──────────────────────── */}
+      {/* ── Sticky Bottom Booking Bar (sits cleanly above MobileBottomNav) ──── */}
       {(() => {
         const activeRoom = hostel.rooms.find(r => r.id === highlightedRoomId) || hostel.rooms[0];
         const shownRent = activeRoom ? activeRoom.rentUgx : lowestRent;
         const isPendingApproval = (hostel.approvalStatus || 'approved') !== 'approved';
         return (
-          <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-lg">
+          <div
+            className="fixed bottom-16 md:bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-3 shadow-[0_-4px_20px_rgba(15,58,152,0.06)]"
+            style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+          >
             <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-base sm:text-lg font-bold text-[#0f3a98] leading-tight whitespace-nowrap">
+                <div className="text-[17px] sm:text-xl font-bold text-[#0f3a98] leading-tight whitespace-nowrap">
                   {formatUGX(shownRent)}
-                  <span className="text-[11px] font-normal text-slate-500"> / Sem</span>
+                  <span className="text-[11px] font-normal text-slate-500"> /sem</span>
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
                   {activeRoom ? activeRoom.name : 'Student Room'}
@@ -818,30 +929,64 @@ export default function HostelDetailPage() {
               <button
                 onClick={handleOpenContact}
                 disabled={isPendingApproval}
-                className="h-11 px-5 sm:px-6 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98] whitespace-nowrap shrink-0"
+                className="h-11 px-6 sm:px-8 rounded-full bg-[#0f3a98] hover:bg-[#0a2666] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98] whitespace-nowrap shrink-0"
               >
-                <FaIcon
-                  icon={
-                    isPendingApproval
-                      ? 'fa-solid fa-clock'
-                      : hasCustodian
-                        ? (isUnlocked ? 'fa-solid fa-phone' : 'fa-solid fa-lock-open')
-                        : 'fa-solid fa-calendar-check'
-                  }
-                  className="text-xs text-[#ffbe00]"
-                />
                 <span>
                   {isPendingApproval
                     ? 'Pending Approval'
                     : hasCustodian
-                      ? (isUnlocked ? 'View Custodian Contact' : 'Book & Unlock Contact')
-                      : 'Book Inspection'}
+                      ? (isUnlocked ? 'View Contact' : 'Book Now!')
+                      : 'Book Now!'}
                 </span>
               </button>
             </div>
           </div>
         );
       })()}
+
+      {/* Full-Screen Gallery Photos Lightbox */}
+      {galleryOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col p-4"
+          onClick={() => setGalleryOpen(false)}
+        >
+          <div className="flex items-center justify-between text-white pb-3">
+            <span className="text-sm font-semibold">Gallery Photos ({photos.length})</span>
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(false)}
+              className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-white"
+              aria-label="Close gallery"
+            >
+              <FaIcon icon="fa-solid fa-xmark" className="text-base" />
+            </button>
+          </div>
+          <div
+            className="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {photos.map((p, idx) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setSelectedPhotoIndex(idx);
+                  setGalleryOpen(false);
+                }}
+                className="relative aspect-square rounded-xl overflow-hidden bg-slate-800"
+              >
+                {p.mediaType === 'video' ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[#0f3a98]">
+                    <FaIcon icon="fa-solid fa-circle-play" className="text-[#ffbe00] text-3xl" />
+                  </div>
+                ) : (
+                  <img src={p.url} alt={p.caption || 'Photo'} className="w-full h-full object-cover" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Modals ────────────────────────────────────────────────────────────── */}
       <ContactModal
