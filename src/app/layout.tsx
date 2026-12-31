@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Poppins } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
-import CookieConsentBanner from '@/components/CookieConsentBanner';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import MobileBottomNav from '@/components/MobileBottomNav';
 
@@ -68,7 +67,6 @@ export default function RootLayout({
           <ServiceWorkerRegistrar />
           {children}
           <MobileBottomNav />
-          <CookieConsentBanner />
         </AuthProvider>
       </body>
     </html>

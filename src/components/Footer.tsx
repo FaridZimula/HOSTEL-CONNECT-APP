@@ -201,10 +201,6 @@ export default function Footer() {
               <span className="font-medium text-white">© 2026 Hostel Connect Uganda</span>
               <span>•</span>
               <span>Uganda Data Protection Act, 2019</span>
-              <span>•</span>
-              <Link href="/cookie-policy" className="text-[#ffbe00] hover:underline font-medium">
-                Cookie Policy
-              </Link>
             </div>
 
             <div className="flex items-center gap-1.5">
