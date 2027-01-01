@@ -12,17 +12,17 @@ interface HeroSlide {
 const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   {
     id: 'hero-1',
-    imageUrl: '/WEB BANNER 1.png',
+    imageUrl: '/banners/banner-1.webp',
     title: 'Create Account, Choose The Hostel And Pay For Inspection Online',
   },
   {
     id: 'hero-2',
-    imageUrl: '/WEB BANNER 2.png',
+    imageUrl: '/banners/banner-2.webp',
     title: 'Join Our Team As A Hostel Broker',
   },
   {
     id: 'hero-3',
-    imageUrl: '/WEB BANNER 3.png',
+    imageUrl: '/banners/banner-3.webp',
     title: 'Book Comfortable And Convenient Hostels That Fit In Your Budget',
   }
 ];
@@ -87,6 +87,9 @@ export default function HeroCarousel() {
               <img
                 src={slide.imageUrl}
                 alt={slide.title}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchPriority={index === 0 ? 'high' : 'low'}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>

@@ -1,10 +1,14 @@
-const CACHE_VERSION = 'hostel-connect-v2';
+const CACHE_VERSION = 'hostel-connect-v3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
+  '/logo.png',
+  '/banners/banner-1.webp',
+  '/banners/banner-2.webp',
+  '/banners/banner-3.webp',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',
@@ -74,6 +78,7 @@ self.addEventListener('fetch', (event) => {
   const isStaticAsset =
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/banners/') ||
     url.pathname.startsWith('/screenshots/') ||
     /\.(?:png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$/i.test(url.pathname);
 

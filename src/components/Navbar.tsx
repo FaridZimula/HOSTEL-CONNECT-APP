@@ -39,6 +39,8 @@ export default function Navbar({ onOpenAuth, shortlistCount = 0, onOpenCompare }
           <img
             src="/logo.png"
             alt="Hostel Connect"
+            fetchPriority="high"
+            decoding="async"
             className="h-10 sm:h-11 w-auto object-contain"
           />
         </Link>

@@ -47,6 +47,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={poppins.variable}>
       <head>
+        {/* Preload critical brand logo & first hero banner for instant mobile paint */}
+        <link rel="preload" as="image" href="/logo.png" />
+        <link rel="preload" as="image" href="/banners/banner-1.webp" />
         {/* FontAwesome 6 CDN for all system icons */}
         <link
           rel="stylesheet"
