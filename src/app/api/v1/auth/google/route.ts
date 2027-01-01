@@ -23,9 +23,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: true, configured: true });
   }
 
+  const configuredRedirect = process.env.GOOGLE_REDIRECT_URI?.trim().replace(/^["']|["']$/g, '');
+  const isLocalhostRedirect = Boolean(
+    configuredRedirect && /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(configuredRedirect)
+  );
+  const isProductionHost = !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(url.origin);
   const redirectUri =
-    process.env.GOOGLE_REDIRECT_URI?.trim().replace(/^["']|["']$/g, '') ||
-    `${url.origin}/api/v1/auth/google/callback`;
+    configuredRedirect && !(isProductionHost && isLocalhostRedirect)
+      ? configuredRedirect
+      : `${url.origin}/api/v1/auth/google/callback`;
 
   const state = crypto.randomUUID();
   const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');

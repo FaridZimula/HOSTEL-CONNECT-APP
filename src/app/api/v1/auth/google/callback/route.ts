@@ -29,9 +29,15 @@ export async function GET(request: Request) {
 
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim().replace(/^["']|["']$/g, '');
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim().replace(/^["']|["']$/g, '');
+  const configuredRedirect = process.env.GOOGLE_REDIRECT_URI?.trim().replace(/^["']|["']$/g, '');
+  const isLocalhostRedirect = Boolean(
+    configuredRedirect && /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(configuredRedirect)
+  );
+  const isProductionHost = !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(url.origin);
   const redirectUri =
-    process.env.GOOGLE_REDIRECT_URI?.trim().replace(/^["']|["']$/g, '') ||
-    `${url.origin}/api/v1/auth/google/callback`;
+    configuredRedirect && !(isProductionHost && isLocalhostRedirect)
+      ? configuredRedirect
+      : `${url.origin}/api/v1/auth/google/callback`;
 
   if (!clientId || !clientSecret) {
     return NextResponse.redirect(new URL('/?auth_error=google_not_configured', url.origin));
