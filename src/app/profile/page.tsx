@@ -335,8 +335,8 @@ export default function ProfilePage() {
           </button>
         ) : (
           <div className="w-full bg-white rounded-3xl shadow-[0_6px_24px_rgba(15,23,42,0.08)] border border-slate-100 py-8 px-6 flex flex-col items-center text-center">
-            <div className="w-[104px] h-[104px] rounded-full bg-[#e8effc] flex items-center justify-center">
-              <FaIcon icon="fa-solid fa-user" className="text-[38px] text-[#0f3a98]" />
+            <div className="w-[104px] h-[104px] rounded-full bg-[#0f3a98] flex items-center justify-center shadow-sm">
+              <FaIcon icon="fa-solid fa-user" className="text-[38px] text-white" />
             </div>
             <h2 className="mt-4 text-[24px] font-semibold text-slate-900">Guest</h2>
             <p className="text-sm text-slate-500 mt-1 max-w-xs">
