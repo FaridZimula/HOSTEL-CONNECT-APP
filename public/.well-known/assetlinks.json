@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.hostel_connect_app_n8mf.twa",
+        "sha256_cert_fingerprints": ["76:CF:B1:B0:BE:B2:06:B6:2D:7D:69:89:C1:B1:5E:78:77:03:C1:FE:47:10:DA:36:EA:24:88:76:18:69:60:CF"]
+      }
+    }]
