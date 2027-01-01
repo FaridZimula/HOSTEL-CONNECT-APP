@@ -39,7 +39,7 @@ export function saveLocalStudentBooking(item: StudentBookingItem) {
   }
 }
 
-export default function StudentBookingsCart() {
+export default function StudentBookingsCart({ hideTrigger = false }: { hideTrigger?: boolean } = {}) {
   const { currentUser } = useAuth();
   const [bookings, setBookings] = useState<StudentBookingItem[]>([]);
   const [open, setOpen] = useState(false);
@@ -105,6 +105,14 @@ export default function StudentBookingsCart() {
     return () => window.removeEventListener('hc_bookings_updated', handler);
   }, [loadBookings]);
 
+  // Allow other screens (e.g. Profile) to open this drawer
+  useEffect(() => {
+    if (!hideTrigger) return;
+    const onOpen = () => setOpen(true);
+    window.addEventListener('hc_open_bookings', onOpen);
+    return () => window.removeEventListener('hc_open_bookings', onOpen);
+  }, [hideTrigger]);
+
   // Refresh live broker approval status whenever the drawer is opened
   useEffect(() => {
     if (open) {
@@ -155,6 +163,7 @@ export default function StudentBookingsCart() {
         type="button"
         onClick={() => setOpen(true)}
         title="My Booked Hostels"
+        style={hideTrigger ? { display: 'none' } : undefined}
         className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-semibold shadow-sm transition active:scale-95 shrink-0"
       >
         <FaIcon icon="fa-solid fa-bag-shopping" className="text-xs text-[#ffbe00]" />

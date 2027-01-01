@@ -7,7 +7,7 @@ import { Hostel } from '@/types';
 import { formatPropertyCardTitle, formatUGX, pickRoomCardPhoto } from '@/lib/utils';
 import FaIcon from './FaIcon';
 
-export default function SavedHostelsCart() {
+export default function SavedHostelsCart({ hideTrigger = false }: { hideTrigger?: boolean } = {}) {
   const { currentUser } = useAuth();
   const [savedKeys, setSavedKeys] = useState<string[]>([]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
@@ -56,6 +56,14 @@ export default function SavedHostelsCart() {
     return () => window.removeEventListener('hc_saved_updated', onUpdate);
   }, [loadSaved]);
 
+  // Allow other screens (e.g. Profile) to open this drawer
+  useEffect(() => {
+    if (!hideTrigger) return;
+    const onOpen = () => setOpen(true);
+    window.addEventListener('hc_open_saved', onOpen);
+    return () => window.removeEventListener('hc_open_saved', onOpen);
+  }, [hideTrigger]);
+
   useEffect(() => {
     if (open && hostels.length === 0) {
       fetch('/api/v1/hostels', { cache: 'no-store' })
@@ -95,6 +103,7 @@ export default function SavedHostelsCart() {
         type="button"
         onClick={() => setOpen(true)}
         title="My Liked Hostels"
+        style={hideTrigger ? { display: 'none' } : undefined}
         className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition active:scale-95 shrink-0"
       >
         <FaIcon icon="fa-solid fa-heart" className="text-xs text-rose-600" />
