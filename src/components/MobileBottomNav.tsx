@@ -27,7 +27,8 @@ export default function MobileBottomNav() {
   const showMiddleTab = canAccessAdmin || isBroker;
   const middleHref = canAccessAdmin ? '/admin' : '/seller?tab=add';
   const middleLabel = canAccessAdmin ? 'Admin' : 'List';
-  const middleIcon = canAccessAdmin ? 'fa-solid fa-shield-halved' : 'fa-solid fa-circle-plus';
+  const middleIconActive = canAccessAdmin ? 'fa-solid fa-user-shield' : 'fa-solid fa-square-plus';
+  const middleIconInactive = canAccessAdmin ? 'fa-solid fa-user-shield' : 'fa-regular fa-square-plus';
 
   const initials = (currentUser?.name || 'HC')
     .split(' ')
@@ -37,11 +38,18 @@ export default function MobileBottomNav() {
     .toUpperCase();
 
   const tabs = [
-    { href: '/', label: 'Home', icon: 'fa-solid fa-house', active: pathname === '/' },
+    {
+      href: '/',
+      label: 'Home',
+      activeIcon: 'fa-solid fa-house-chimney',
+      inactiveIcon: 'fa-solid fa-house-chimney',
+      active: pathname === '/',
+    },
     {
       href: '/hostels',
       label: 'Hostels',
-      icon: 'fa-solid fa-building',
+      activeIcon: 'fa-solid fa-building-user',
+      inactiveIcon: 'fa-regular fa-building',
       active: pathname === '/hostels' || pathname.startsWith('/hostels/'),
     },
     ...(showMiddleTab
@@ -49,7 +57,8 @@ export default function MobileBottomNav() {
           {
             href: middleHref,
             label: middleLabel,
-            icon: middleIcon,
+            activeIcon: middleIconActive,
+            inactiveIcon: middleIconInactive,
             active: canAccessAdmin
               ? pathname.startsWith('/admin')
               : pathname.startsWith('/seller'),
@@ -78,7 +87,7 @@ export default function MobileBottomNav() {
                 : 'w-[48px] text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >
-            <FaIcon icon={tab.icon} className="text-[17px] shrink-0" />
+            <FaIcon icon={tab.active ? tab.activeIcon : tab.inactiveIcon} className="text-[18px] shrink-0" />
             {tab.active && (
               <span className="text-[13px] font-semibold tracking-tight whitespace-nowrap">
                 {tab.label}
@@ -110,7 +119,10 @@ export default function MobileBottomNav() {
               )}
             </span>
           ) : (
-            <FaIcon icon="fa-regular fa-circle-user" className="text-[18px] shrink-0" />
+            <FaIcon
+              icon={profileActive ? 'fa-solid fa-user' : 'fa-regular fa-user'}
+              className="text-[18px] shrink-0"
+            />
           )}
           {profileActive && (
             <span className="text-[13px] font-semibold tracking-tight whitespace-nowrap">
