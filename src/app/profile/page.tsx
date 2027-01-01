@@ -274,8 +274,8 @@ export default function ProfilePage() {
         className="flex-1 w-full max-w-xl mx-auto px-5 pb-10"
         style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}
       >
-        {/* Header: bell + big Profile title */}
-        <div className="flex justify-end md:pt-4">
+        {/* Header: bell (left) • centered Profile title • Hostel Connect logo (right) */}
+        <div className="grid grid-cols-[44px_1fr_44px] items-center mb-5 md:pt-4">
           <button
             type="button"
             onClick={() => showToast("You're all caught up — no new notifications")}
@@ -284,10 +284,19 @@ export default function ProfilePage() {
           >
             <FaIcon icon="fa-regular fa-bell" className="text-[17px] text-slate-900" />
           </button>
+
+          <h1 className="text-center text-[26px] font-semibold text-slate-900 tracking-tight">
+            Profile
+          </h1>
+
+          <Link href="/" aria-label="Hostel Connect home" className="justify-self-end">
+            <img
+              src="/icons/icon-192x192.png"
+              alt="Hostel Connect"
+              className="w-11 h-11 rounded-full object-contain"
+            />
+          </Link>
         </div>
-        <h1 className="text-[34px] font-semibold text-slate-900 tracking-tight mt-1 mb-5">
-          Profile
-        </h1>
 
         {/* Identity card */}
         {currentUser ? (
@@ -362,8 +371,8 @@ export default function ProfilePage() {
                 {savedCount}
               </span>
             )}
-            <div className="w-20 h-20 rounded-full bg-rose-50 flex items-center justify-center">
-              <FaIcon icon="fa-solid fa-heart" className="text-[34px] text-rose-500" />
+            <div className="w-20 h-20 rounded-full bg-red-600 flex items-center justify-center shadow-sm">
+              <FaIcon icon="fa-solid fa-heart" className="text-[34px] text-white" />
             </div>
             <span className="text-[15px] font-medium text-slate-900">Saved Hostels</span>
           </button>
@@ -378,8 +387,8 @@ export default function ProfilePage() {
                 {secondTile.badge}
               </span>
             )}
-            <div className="w-20 h-20 rounded-full bg-[#fff6d6] flex items-center justify-center">
-              <FaIcon icon={secondTile.icon} className="text-[32px] text-[#0f3a98]" />
+            <div className="w-20 h-20 rounded-full bg-[#0f3a98] flex items-center justify-center shadow-sm">
+              <FaIcon icon={secondTile.icon} className="text-[32px] text-[#ffbe00]" />
             </div>
             <span className="text-[15px] font-medium text-slate-900">{secondTile.label}</span>
           </button>
