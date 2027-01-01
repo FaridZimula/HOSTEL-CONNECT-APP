@@ -52,12 +52,6 @@ export default function MobileBottomNav() {
       icon: portalIcon,
       active: pathname.startsWith('/seller') || pathname.startsWith('/admin'),
     },
-    {
-      href: '/contact',
-      label: 'Support',
-      icon: 'fa-solid fa-headset',
-      active: pathname.startsWith('/contact'),
-    },
   ];
 
   const profileActive = pathname.startsWith('/profile');
@@ -68,7 +62,7 @@ export default function MobileBottomNav() {
       className="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-6px_24px_rgba(15,58,152,0.08)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+      <div className="grid grid-cols-4 h-16 max-w-lg mx-auto px-1">
         {tabs.map((tab) => (
           <Link
             key={tab.label}
