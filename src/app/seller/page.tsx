@@ -741,53 +741,38 @@ export default function SellerPortalPage() {
       }} />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
-        {/* Role Gate when logged in as Student (shows the real difference vs Broker & Custodian) */}
+        {/* Broker-only gate when not signed in or signed in as Student */}
         {(!currentUser || currentUser.role === 'student') ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center max-w-2xl mx-auto space-y-5 shadow-sm">
-            <div className="w-14 h-14 rounded-2xl bg-[#e8effc] text-[#0f3a98] mx-auto flex items-center justify-center border border-blue-200">
-              <FaIcon icon="fa-solid fa-graduation-cap" className="text-2xl text-[#0f3a98]" />
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center max-w-md mx-auto space-y-5 shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-[#0f3a98] text-[#ffbe00] mx-auto flex items-center justify-center shadow-sm">
+              <FaIcon icon="fa-solid fa-lock" className="text-2xl" />
             </div>
             <div className="space-y-1.5">
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#e8effc] text-[#0f3a98]">
-                {currentUser ? `Signed in as ${currentUser.name} (Student)` : 'Not Signed In'}
-              </span>
-              <h1 className="text-xl sm:text-2xl font-semibold text-[#0f3a98]">
-                Student Account View vs Broker &amp; Custodian Portals
+              <h1 className="text-xl font-semibold text-slate-900">
+                Broker Sign-In Required
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-                Students browse hostels, compare rooms, pay connection fees, and schedule room inspections. Listing management &amp; analytics are separated into Broker and Custodian portals.
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                Uploading and managing hostels is only available to signed-in brokers.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-              <a
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setIsAuthOpen(true);
+                }}
+                className="w-full h-11 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-sm font-semibold shadow-sm transition active:scale-[0.98]"
+              >
+                Sign In as Broker
+              </button>
+              <Link
                 href="/"
-                className="p-3.5 rounded-xl border border-blue-200 bg-[#e8effc]/60 hover:bg-[#e8effc] text-[#0f3a98] text-xs font-semibold flex flex-col items-center gap-1 transition"
+                className="w-full h-11 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center justify-center transition"
               >
-                <FaIcon icon="fa-solid fa-magnifying-glass" className="text-base text-[#0f3a98]" />
-                <span>Stay in Student View</span>
-                <span className="text-[10px] font-normal text-slate-600">Browse &amp; Book Hostels</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => switchRole('broker')}
-                className="p-3.5 rounded-xl border border-[#ffbe00] bg-[#ffbe00]/15 hover:bg-[#ffbe00]/25 text-[#0f3a98] text-xs font-semibold flex flex-col items-center gap-1 transition"
-              >
-                <FaIcon icon="fa-solid fa-person-walking" className="text-base text-[#0f3a98]" />
-                <span>Switch to Broker</span>
-                <span className="text-[10px] font-normal text-slate-600">Inspection Offers &amp; Leads</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => switchRole('custodian')}
-                className="p-3.5 rounded-xl bg-[#0f3a98] hover:bg-[#0a2666] text-white text-xs font-semibold flex flex-col items-center gap-1 shadow-sm transition"
-              >
-                <FaIcon icon="fa-solid fa-hotel" className="text-base text-[#ffbe00]" />
-                <span>Switch to Custodian</span>
-                <span className="text-[10px] font-normal text-blue-100">Room Vacancy &amp; Owner Portal</span>
-              </button>
+                Back to Home
+              </Link>
             </div>
           </div>
         ) : (
