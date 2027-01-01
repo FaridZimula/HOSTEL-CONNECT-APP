@@ -63,42 +63,44 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-6px_24px_rgba(15,58,152,0.08)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="mobile-bottom-nav md:hidden fixed left-0 right-0 z-40 px-4 pointer-events-none"
+      style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
     >
-      <div className={`grid ${showMiddleTab ? 'grid-cols-4' : 'grid-cols-3'} h-16 max-w-lg mx-auto px-1`}>
+      <div className="pointer-events-auto max-w-sm mx-auto h-[58px] px-2 rounded-full bg-white/85 backdrop-blur-xl border border-white/90 ring-1 ring-slate-900/[0.07] shadow-[0_10px_32px_rgba(15,23,42,0.14)] flex items-center justify-between gap-1">
         {tabs.map((tab) => (
           <Link
             key={tab.label}
             href={tab.href}
-            className={`flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-95 ${
-              tab.active ? 'text-[#0f3a98]' : 'text-slate-500'
+            aria-label={tab.label}
+            className={`h-[44px] rounded-full flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 ${
+              tab.active
+                ? 'bg-[#e8effc] text-[#0f3a98] px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]'
+                : 'w-[48px] text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >
-            <span
-              className={`w-10 h-7 rounded-full flex items-center justify-center transition-colors ${
-                tab.active ? 'bg-[#e8effc]' : ''
-              }`}
-            >
-              <FaIcon icon={tab.icon} className="text-[15px]" />
-            </span>
-            <span className={`text-[10px] leading-tight ${tab.active ? 'font-semibold' : 'font-medium'}`}>
-              {tab.label}
-            </span>
+            <FaIcon icon={tab.icon} className="text-[17px] shrink-0" />
+            {tab.active && (
+              <span className="text-[13px] font-semibold tracking-tight whitespace-nowrap">
+                {tab.label}
+              </span>
+            )}
           </Link>
         ))}
 
         {/* Profile tab */}
         <Link
           href="/profile"
-          className={`flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-95 ${
-            profileActive ? 'text-[#0f3a98]' : 'text-slate-500'
+          aria-label="Profile"
+          className={`h-[44px] rounded-full flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 ${
+            profileActive
+              ? 'bg-[#e8effc] text-[#0f3a98] px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]'
+              : 'w-[48px] text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
           }`}
         >
           {currentUser ? (
             <span
-              className={`w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-[10px] font-semibold border-2 bg-[#0f3a98] text-white ${
-                profileActive ? 'border-[#0f3a98]' : 'border-blue-200'
+              className={`w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-[10px] font-semibold border-2 bg-[#0f3a98] text-white shrink-0 ${
+                profileActive ? 'border-[#0f3a98]' : 'border-slate-300'
               }`}
             >
               {currentUser.avatarUrl ? (
@@ -108,15 +110,13 @@ export default function MobileBottomNav() {
               )}
             </span>
           ) : (
-            <span
-              className={`w-10 h-7 rounded-full flex items-center justify-center ${profileActive ? 'bg-[#e8effc]' : ''}`}
-            >
-              <FaIcon icon="fa-regular fa-circle-user" className="text-[16px]" />
+            <FaIcon icon="fa-regular fa-circle-user" className="text-[18px] shrink-0" />
+          )}
+          {profileActive && (
+            <span className="text-[13px] font-semibold tracking-tight whitespace-nowrap">
+              Profile
             </span>
           )}
-          <span className={`text-[10px] leading-tight ${profileActive ? 'font-semibold' : 'font-medium'}`}>
-            Profile
-          </span>
         </Link>
       </div>
     </nav>

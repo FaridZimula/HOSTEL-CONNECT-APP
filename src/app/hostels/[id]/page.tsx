@@ -912,7 +912,7 @@ export default function HostelDetailPage() {
         const isPendingApproval = (hostel.approvalStatus || 'approved') !== 'approved';
         return (
           <div
-            className="fixed bottom-16 md:bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-3 shadow-[0_-4px_20px_rgba(15,58,152,0.06)]"
+            className="fixed bottom-[78px] md:bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-3 shadow-[0_-4px_20px_rgba(15,58,152,0.06)]"
             style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
           >
             <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
