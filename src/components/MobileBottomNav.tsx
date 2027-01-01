@@ -83,7 +83,7 @@ export default function MobileBottomNav() {
             aria-label={tab.label}
             className={`h-[44px] rounded-full flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 ${
               tab.active
-                ? 'bg-[#e8effc] text-[#0f3a98] px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]'
+                ? 'bg-[#0f3a98] text-white px-4 shadow-sm'
                 : 'w-[48px] text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >
@@ -102,14 +102,14 @@ export default function MobileBottomNav() {
           aria-label="Profile"
           className={`h-[44px] rounded-full flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 ${
             profileActive
-              ? 'bg-[#e8effc] text-[#0f3a98] px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]'
+              ? 'bg-[#0f3a98] text-white px-4 shadow-sm'
               : 'w-[48px] text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
           }`}
         >
           {currentUser ? (
             <span
               className={`w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-[10px] font-semibold border-2 bg-[#0f3a98] text-white shrink-0 ${
-                profileActive ? 'border-[#0f3a98]' : 'border-slate-300'
+                profileActive ? 'border-white' : 'border-slate-300'
               }`}
             >
               {currentUser.avatarUrl ? (
