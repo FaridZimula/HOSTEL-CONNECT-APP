@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import MobileBottomNav from '@/components/MobileBottomNav';
+import SplashScreen from '@/components/SplashScreen';
 
 const poppins = Poppins({
   weight: ['300', '400', '500', '600'],
@@ -67,6 +68,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-slate-50 flex flex-col antialiased text-slate-900 font-sans">
         <AuthProvider>
+          <SplashScreen />
           <ServiceWorkerRegistrar />
           {children}
           <MobileBottomNav />

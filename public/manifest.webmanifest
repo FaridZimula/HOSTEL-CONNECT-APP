@@ -16,7 +16,7 @@
   "orientation": "portrait-primary",
   "lang": "en-UG",
   "dir": "ltr",
-  "background_color": "#0f3a98",
+  "background_color": "#ffffff",
   "theme_color": "#0f3a98",
   "categories": ["education", "lifestyle", "navigation", "utilities"],
   "prefer_related_applications": false,
