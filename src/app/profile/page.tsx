@@ -282,9 +282,9 @@ export default function ProfilePage() {
             type="button"
             onClick={() => showToast("You're all caught up — no new notifications")}
             aria-label="Notifications"
-            className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center active:scale-95 transition"
+            className="w-11 h-11 rounded-full bg-[#0f3a98] hover:bg-[#0a2666] shadow-sm flex items-center justify-center active:scale-95 transition"
           >
-            <FaIcon icon="fa-regular fa-bell" className="text-[17px] text-slate-900" />
+            <FaIcon icon="fa-solid fa-bell" className="text-[17px] text-white" />
           </button>
 
           <h1 className="text-center text-[26px] font-semibold text-slate-900 tracking-tight">
