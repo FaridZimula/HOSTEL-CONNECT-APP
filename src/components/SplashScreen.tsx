@@ -18,9 +18,9 @@ export default function SplashScreen() {
 
     setVisible(true);
 
-    // Stay visible for 5 seconds total (4.65s hold + 0.35s fade)
-    const fadeTimer = setTimeout(() => setFading(true), 4650);
-    const hideTimer = setTimeout(() => setVisible(false), 5000);
+    // Stay visible for 4 seconds total (3.65s hold + 0.35s fade)
+    const fadeTimer = setTimeout(() => setFading(true), 3650);
+    const hideTimer = setTimeout(() => setVisible(false), 4000);
 
     return () => {
       clearTimeout(fadeTimer);
@@ -46,3 +46,4 @@ export default function SplashScreen() {
     </div>
   );
 }
+
