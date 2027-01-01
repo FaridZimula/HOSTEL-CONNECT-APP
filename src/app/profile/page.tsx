@@ -178,7 +178,7 @@ export default function ProfilePage() {
     window.dispatchEvent(new Event('hc_open_bookings'));
   };
 
-  // Role-aware "Become a host" card
+  // Role-aware portal card (List/Upload Hostel shown ONLY to brokers; Admin Panel for admins)
   const hostCard = isAdmin
     ? {
         title: 'Admin Panel',
@@ -186,19 +186,21 @@ export default function ProfilePage() {
         href: '/admin',
         icon: 'fa-solid fa-shield-halved',
       }
-    : isSeller
+    : role === 'broker'
       ? {
-          title: role === 'custodian' ? 'Custodian Portal' : 'Broker Portal',
-          subtitle: 'Manage your listings, rooms, leads and wallet.',
-          href: '/seller',
-          icon: 'fa-solid fa-hotel',
+          title: 'Upload a Hostel',
+          subtitle: 'Add a new hostel with photos, rooms, pricing and location details.',
+          href: '/seller?tab=add',
+          icon: 'fa-solid fa-circle-plus',
         }
-      : {
-          title: 'List your hostel',
-          subtitle: "Own or manage a hostel? It's easy to list rooms and get student leads.",
-          href: '/seller',
-          icon: 'fa-solid fa-hotel',
-        };
+      : role === 'custodian'
+        ? {
+            title: 'Custodian Portal',
+            subtitle: 'Manage your hostel availability, rooms and student leads.',
+            href: '/seller',
+            icon: 'fa-solid fa-hotel',
+          }
+        : null;
 
   // Second tile (role aware)
   const secondTile = isSeller || isAdmin
@@ -394,19 +396,21 @@ export default function ProfilePage() {
           </button>
         </div>
 
-        {/* Become a host / portal card */}
-        <Link
-          href={hostCard.href}
-          className="mt-4 bg-white rounded-3xl shadow-[0_6px_24px_rgba(15,23,42,0.08)] border border-slate-100 p-5 flex items-center gap-4 active:scale-[0.99] transition"
-        >
-          <div className="w-16 h-16 rounded-2xl bg-[#0f3a98] flex items-center justify-center shrink-0">
-            <FaIcon icon={hostCard.icon} className="text-[26px] text-[#ffbe00]" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-[17px] font-semibold text-slate-900">{hostCard.title}</h3>
-            <p className="text-[13px] text-slate-500 leading-snug mt-0.5">{hostCard.subtitle}</p>
-          </div>
-        </Link>
+        {/* Portal / Upload card (only visible to brokers, custodians & admins) */}
+        {hostCard && (
+          <Link
+            href={hostCard.href}
+            className="mt-4 bg-white rounded-3xl shadow-[0_6px_24px_rgba(15,23,42,0.08)] border border-slate-100 p-5 flex items-center gap-4 active:scale-[0.99] transition"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-[#0f3a98] flex items-center justify-center shrink-0">
+              <FaIcon icon={hostCard.icon} className="text-[26px] text-[#ffbe00]" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[17px] font-semibold text-slate-900">{hostCard.title}</h3>
+              <p className="text-[13px] text-slate-500 leading-snug mt-0.5">{hostCard.subtitle}</p>
+            </div>
+          </Link>
+        )}
 
         {/* Settings list */}
         <div className="mt-6">

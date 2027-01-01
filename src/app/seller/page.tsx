@@ -284,6 +284,23 @@ function HostelMediaEditor({
 export default function SellerPortalPage() {
   const { currentUser, switchRole, updateUserProfile } = useAuth();
   const [activeTab, setActiveTab] = useState<'listings' | 'requests' | 'wallet' | 'analytics' | 'subscription' | 'add'>('listings');
+
+  // Support deep-linking directly to the Upload Hostel form (/seller?tab=add)
+  useEffect(() => {
+    try {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (
+        tabParam === 'add' ||
+        tabParam === 'listings' ||
+        tabParam === 'requests' ||
+        tabParam === 'wallet' ||
+        tabParam === 'analytics' ||
+        tabParam === 'subscription'
+      ) {
+        setActiveTab(tabParam);
+      }
+    } catch {}
+  }, []);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 

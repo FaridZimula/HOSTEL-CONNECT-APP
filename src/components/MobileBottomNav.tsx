@@ -23,13 +23,11 @@ export default function MobileBottomNav() {
         ADMIN_EMAILS.includes(String(currentUser.email || '').trim().toLowerCase()))
   );
 
-  const portalHref = canAccessAdmin ? '/admin' : '/seller';
-  const portalLabel = canAccessAdmin
-    ? 'Admin'
-    : currentUser?.role === 'custodian' || currentUser?.role === 'broker'
-      ? 'Portal'
-      : 'List';
-  const portalIcon = canAccessAdmin ? 'fa-solid fa-shield-halved' : 'fa-solid fa-hotel';
+  const isBroker = currentUser?.role === 'broker';
+  const showMiddleTab = canAccessAdmin || isBroker;
+  const middleHref = canAccessAdmin ? '/admin' : '/seller?tab=add';
+  const middleLabel = canAccessAdmin ? 'Admin' : 'List';
+  const middleIcon = canAccessAdmin ? 'fa-solid fa-shield-halved' : 'fa-solid fa-circle-plus';
 
   const initials = (currentUser?.name || 'HC')
     .split(' ')
@@ -46,12 +44,18 @@ export default function MobileBottomNav() {
       icon: 'fa-solid fa-building',
       active: pathname === '/hostels' || pathname.startsWith('/hostels/'),
     },
-    {
-      href: portalHref,
-      label: portalLabel,
-      icon: portalIcon,
-      active: pathname.startsWith('/seller') || pathname.startsWith('/admin'),
-    },
+    ...(showMiddleTab
+      ? [
+          {
+            href: middleHref,
+            label: middleLabel,
+            icon: middleIcon,
+            active: canAccessAdmin
+              ? pathname.startsWith('/admin')
+              : pathname.startsWith('/seller'),
+          },
+        ]
+      : []),
   ];
 
   const profileActive = pathname.startsWith('/profile');
@@ -62,7 +66,7 @@ export default function MobileBottomNav() {
       className="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-6px_24px_rgba(15,58,152,0.08)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="grid grid-cols-4 h-16 max-w-lg mx-auto px-1">
+      <div className={`grid ${showMiddleTab ? 'grid-cols-4' : 'grid-cols-3'} h-16 max-w-lg mx-auto px-1`}>
         {tabs.map((tab) => (
           <Link
             key={tab.label}
